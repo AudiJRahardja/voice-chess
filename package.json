@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "accuracy": "node scripts/accuracy.js"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
