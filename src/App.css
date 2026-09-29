@@ -205,3 +205,51 @@ button:disabled {
 .move-number {
   color: var(--muted);
 }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.transcript-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.transcript-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.feedback-region:not(:empty) {
+  margin-top: 0.75rem;
+}
+
+.feedback {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-radius: 6px;
+  border-left: 4px solid var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.feedback-played {
+  border-left-color: var(--ok);
+}
+
+.feedback-ambiguous {
+  border-left-color: var(--accent);
+}
+
+.feedback-error {
+  border-left-color: var(--danger);
+}
+
+.options {
+  margin-top: 0.5rem;
+}

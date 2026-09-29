@@ -2,9 +2,11 @@ import { useState } from 'react';
 import { Board } from './components/Board.jsx';
 import { GameControls } from './components/GameControls.jsx';
 import { MoveHistory } from './components/MoveHistory.jsx';
+import { TranscriptInput } from './components/TranscriptInput.jsx';
 import { DIFFICULTY_LEVELS } from './engine/stockfishEngine.js';
 import { describeGameStatus } from './game/gameStatus.js';
 import { useChessGame } from './game/useChessGame.js';
+import { useMoveCommands } from './game/useMoveCommands.js';
 
 export default function App() {
   const [playerColor, setPlayerColor] = useState('w');
@@ -13,6 +15,8 @@ export default function App() {
 
   const { game, fen, history, isPlayerTurn, engineReady, engineThinking, engineError, playMove, newGame, undo } =
     useChessGame({ playerColor, difficulty });
+
+  const commands = useMoveCommands({ game, fen, isPlayerTurn, playMove });
 
   const status = describeGameStatus(game);
   const lastMove = history.at(-1);
@@ -51,6 +55,13 @@ export default function App() {
         </div>
 
         <aside className="side-column">
+          <TranscriptInput
+            onSubmit={commands.submit}
+            onChoose={commands.choose}
+            feedback={commands.feedback}
+            options={commands.options}
+            disabled={status.over}
+          />
           <GameControls
             difficultyId={difficultyId}
             onDifficultyChange={setDifficultyId}
