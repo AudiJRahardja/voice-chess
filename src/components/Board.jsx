@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 
 const HIGHLIGHT = {
@@ -17,6 +17,7 @@ const PROPOSED_ARROW = 'rgba(56, 189, 248, 0.85)';
  */
 export function Board({ game, fen, playerColor, canMove, lastMove, onMove, proposedMoves = [] }) {
   const [selected, setSelected] = useState(null);
+  const boardRef = useUntabbable();
 
   const targets = useMemo(
     () => (selected ? game.moves({ square: selected, verbose: true }) : []),
@@ -54,7 +55,8 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove, propo
   for (const m of targets) squareStyles[m.to] = m.captured ? HIGHLIGHT.capture : HIGHLIGHT.target;
 
   return (
-    <div className="board">
+    // The drawn board has no text a screen reader could use; #board-description stands in for it.
+    <div className="board" aria-hidden="true" ref={boardRef}>
       <Chessboard
         options={{
           id: 'main-board',
@@ -77,4 +79,24 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove, propo
       />
     </div>
   );
+}
+
+/**
+ * The drag library makes every piece a Tab stop, so keyboard users would have
+ * to tab through 32 unlabelled pieces to reach the move box. Keyboard play
+ * goes through the move box instead, so take them out of the Tab order —
+ * including pieces re-rendered after each move.
+ */
+function useUntabbable() {
+  const ref = useRef(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+    const untab = () => root.querySelectorAll('[tabindex="0"]').forEach((el) => el.setAttribute('tabindex', '-1'));
+    untab();
+    const observer = new MutationObserver(untab);
+    observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['tabindex'] });
+    return () => observer.disconnect();
+  }, []);
+  return ref;
 }

@@ -2,12 +2,23 @@ import { useCallback, useEffect, useState } from 'react';
 import { respond } from '../voice/conversation.js';
 import { describeOutcome } from '../voice/prompts.js';
 
+/** Outcomes that would change the board, so only make sense on the player's turn. */
+const MOVE_OUTCOMES = new Set(['play', 'confirm', 'choose', 'illegal']);
+
 /**
- * Glue between the transcript sources (text box, microphone, confirmation
- * buttons) and the game. Holds what the app is waiting for — a yes/no, or a
+ * Glue between the transcript sources (text box, microphone, buttons,
+ * keyboard) and the game. Holds what the app is waiting for — a yes/no, or a
  * "which one?" answer — and applies the conversation rules in
  * voice/conversation.js.
  *
+ * @param {{
+ *   game: import('chess.js').Chess,
+ *   fen: string,
+ *   isPlayerTurn: boolean,
+ *   playerColor: 'w' | 'b',
+ *   playMove: (move: object) => import('chess.js').Move | null,
+ *   actions: { undo: () => void, 'new-game': () => void },
+ * }} options
  * @returns {{
  *   handle: (alternatives: string | string[], context: { source: 'voice'|'typed', needsWake?: boolean })
  *     => { type: string, say?: string },
@@ -18,7 +29,7 @@ import { describeOutcome } from '../voice/prompts.js';
  *   feedback: ReturnType<typeof describeOutcome>,
  * }}
  */
-export function useMoveCommands({ game, fen, isPlayerTurn, playMove }) {
+export function useMoveCommands({ game, fen, isPlayerTurn, playerColor, playMove, actions }) {
   const [pending, setPending] = useState(null);
   const [feedback, setFeedback] = useState(null);
 
@@ -27,44 +38,63 @@ export function useMoveCommands({ game, fen, isPlayerTurn, playMove }) {
 
   const apply = useCallback(
     (outcome) => {
-      if (outcome.type === 'play') {
-        const { from, to, promotion } = outcome.move;
-        const played = playMove({ from, to, promotion });
-        setPending(null);
-        if (!played) {
-          setFeedback({ kind: 'error', text: 'That move is no longer possible.', say: '' });
-          return { type: 'error', say: '' };
+      switch (outcome.type) {
+        case 'play': {
+          const { from, to, promotion } = outcome.move;
+          const played = playMove({ from, to, promotion });
+          setPending(null);
+          if (!played) {
+            setFeedback({ kind: 'error', text: 'That move is no longer possible.', say: '' });
+            return { type: 'error', say: '' };
+          }
+          outcome = { ...outcome, move: played };
+          break;
         }
-        outcome = { ...outcome, move: played };
-      } else if (outcome.type === 'confirm') {
-        setPending({ kind: 'confirm', move: outcome.move });
-      } else if (outcome.type === 'choose') {
-        setPending({ kind: 'choose', options: outcome.options });
-      } else if (outcome.type !== 'unclear-answer' && outcome.type !== 'not-your-turn') {
-        setPending(null);
+        case 'do':
+          setPending(null);
+          actions[outcome.action]();
+          outcome = { type: 'done', action: outcome.action };
+          break;
+        case 'confirm':
+          setPending({ kind: 'confirm', move: outcome.move });
+          break;
+        case 'confirm-action':
+          setPending({ kind: 'confirm', action: outcome.action });
+          break;
+        case 'choose':
+          setPending({ kind: 'choose', options: outcome.options });
+          break;
+        case 'answer':
+        case 'repeat':
+        case 'unclear-answer':
+        case 'not-your-turn':
+          break; // still waiting for the same answer, if any
+        default:
+          setPending(null);
       }
 
       const message = describeOutcome(outcome);
       if (message) setFeedback(message);
       return { ...outcome, say: message?.say ?? '' };
     },
-    [playMove],
+    [playMove, actions],
   );
 
   const handle = useCallback(
     (alternatives, { source, needsWake = false }) => {
-      const outcome = respond([].concat(alternatives), game, { pending, source, needsWake });
+      const outcome = respond([].concat(alternatives), game, { pending, source, needsWake, playerColor });
       if (outcome.type === 'ignored') return outcome;
-      if (!isPlayerTurn) return apply({ type: 'not-your-turn' });
+      if (MOVE_OUTCOMES.has(outcome.type) && !isPlayerTurn) return apply({ type: 'not-your-turn' });
       return apply(outcome);
     },
-    [game, pending, isPlayerTurn, apply],
+    [game, pending, isPlayerTurn, playerColor, apply],
   );
 
   const confirm = useCallback(() => {
-    if (pending?.kind === 'confirm') apply({ type: 'play', move: pending.move });
+    if (pending?.kind !== 'confirm') return;
+    apply(pending.action ? { type: 'do', action: pending.action } : { type: 'play', move: pending.move });
   }, [pending, apply]);
-  const reject = useCallback(() => apply({ type: 'cancelled' }), [apply]);
+  const reject = useCallback(() => apply({ type: 'cancelled', action: pending?.action }), [pending, apply]);
   // Clicking an option is unambiguous, so it plays at once.
   const choose = useCallback((move) => apply({ type: 'play', move }), [apply]);
 

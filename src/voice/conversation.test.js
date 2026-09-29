@@ -115,6 +115,56 @@ describe('respond — spoken moves always need a yes', () => {
   });
 });
 
+describe('respond — questions and game commands', () => {
+  it('answers a question instead of reading it as a move', () => {
+    expect(respond(['what’s on e four'], position())).toEqual({ type: 'answer', text: 'e4 is empty.' });
+    expect(respond(['where is my queen'], position())).toEqual({ type: 'answer', text: 'Your queen is on d1.' });
+  });
+
+  it('answers from the player’s side', () => {
+    const outcome = respond(['where is my queen'], position(['e4']), { playerColor: 'b' });
+    expect(outcome.text).toBe('Your queen is on d8.');
+  });
+
+  it('answers mid-confirmation without dropping the question', () => {
+    const game = position();
+    const outcome = respond(['where are my knights'], game, { pending: { kind: 'confirm', move: moveOf(game, 'Nf3') } });
+    expect(outcome.type).toBe('answer');
+  });
+
+  it('prefers a move when the top guess is a move', () => {
+    expect(respond(['knight f3', 'what’s on f3'], position()).type).toBe('confirm');
+  });
+
+  it('falls back to a runner-up question when no guess is a move', () => {
+    expect(respond(['wear is my queen', 'where is my queen'], position()).type).toBe('answer');
+  });
+
+  it('asks before taking back, then does it on yes', () => {
+    const game = position(['e4', 'e5']);
+    expect(respond(['take back'], game)).toEqual({ type: 'confirm-action', action: 'undo' });
+    expect(respond(['yes'], game, { pending: { kind: 'confirm', action: 'undo' } })).toEqual({ type: 'do', action: 'undo' });
+    expect(respond(['no'], game, { pending: { kind: 'confirm', action: 'undo' } })).toEqual({ type: 'cancelled', action: 'undo' });
+  });
+
+  it('has nothing to take back at the start', () => {
+    expect(respond(['undo'], position()).type).toBe('answer');
+  });
+
+  it('asks before starting a new game', () => {
+    expect(respond(['new game'], position())).toEqual({ type: 'confirm-action', action: 'new-game' });
+  });
+
+  it('passes "repeat" to the caller', () => {
+    expect(respond(['repeat that'], position())).toEqual({ type: 'repeat' });
+  });
+
+  it('takes a question after the hands-free wake phrase', () => {
+    expect(respond(['hey chess, where is my queen'], position(), { needsWake: true }).type).toBe('answer');
+    expect(respond(['where is my queen'], position(), { needsWake: true }).type).toBe('ignored');
+  });
+});
+
 describe('respond — typed moves', () => {
   it('plays an exact match at once', () => {
     const outcome = respond(['Nf3'], position(), { source: 'typed' });

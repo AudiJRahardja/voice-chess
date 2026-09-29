@@ -44,10 +44,20 @@ export function parseYesNo(text) {
 }
 
 /**
- * What to say to wake hands-free mode. Two ordinary words that rarely come
- * up together by accident, and that recognisers transcribe reliably.
+ * What to say to wake hands-free mode. Ordinary words that rarely come up
+ * together by accident, and that recognisers transcribe reliably. "Make
+ * move" suits moves; "hey chess" reads more naturally before a question.
  */
-export const WAKE_PHRASES = ['make move', 'make a move', 'make the move', 'make my move', 'make moves'].map(words);
+export const WAKE_PHRASES = [
+  'make move',
+  'make a move',
+  'make the move',
+  'make my move',
+  'make moves',
+  'hey chess',
+  'okay chess',
+  'ok chess',
+].map(words);
 const LONGEST_FIRST = [...WAKE_PHRASES].sort((a, b) => b.length - a.length);
 
 /**

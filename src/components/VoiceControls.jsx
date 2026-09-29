@@ -3,7 +3,7 @@
  * line saying what the app is listening for. Shows what's being heard while
  * the player speaks, and explains in plain words when the mic can't be used.
  */
-export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending, disabled }) {
+export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending }) {
   if (!voice.supported) {
     return (
       <p className="muted mic-unsupported">
@@ -18,7 +18,7 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending, di
       <label className="switch">
         <input type="checkbox" checked={handsFree} onChange={(e) => onHandsFreeChange(e.target.checked)} />
         <span>
-          Hands-free — always listening; say <strong>“make move”</strong> to begin
+          Hands-free — always listening; say <strong>“make move”</strong> or <strong>“hey chess”</strong> to begin
         </span>
       </label>
 
@@ -32,7 +32,6 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending, di
           type="button"
           className={`mic-button ${voice.listening ? 'mic-listening' : ''}`}
           onClick={voice.toggle}
-          disabled={disabled && !voice.listening}
           aria-pressed={voice.listening}
         >
           <MicIcon />
@@ -55,10 +54,10 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending, di
 }
 
 function handsFreeStatus(voice, pending) {
-  if (pending?.kind === 'confirm') return 'Say “yes” to play it, or “no”.';
+  if (pending?.kind === 'confirm') return pending.action ? 'Say “yes” or “no”.' : 'Say “yes” to play it, or “no”.';
   if (pending?.kind === 'choose') return 'Say which one you mean.';
-  if (voice.awake) return 'Listening for your move…';
-  return 'Say “make move”, then your move.';
+  if (voice.awake) return 'Listening for your move or question…';
+  return 'Say “make move”, then your move — or “hey chess”, then a question.';
 }
 
 function MicIcon() {

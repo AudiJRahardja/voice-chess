@@ -60,6 +60,14 @@ export function GameControls({
           />
           Speak questions aloud
         </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={settings.announceMoves}
+            onChange={(e) => onSettingsChange({ announceMoves: e.target.checked })}
+          />
+          Read Stockfish’s moves aloud
+        </label>
       </fieldset>
       <div className="button-row">
         <button type="button" onClick={onNewGame}>

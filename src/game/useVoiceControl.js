@@ -12,8 +12,10 @@ import {
 const AWAKE_MS = 10000;
 
 /** Outcomes that ask the player something, so the app should listen for the answer. */
-const QUESTIONS = new Set(['confirm', 'choose', 'unclear-answer', 'cancelled']);
+const QUESTIONS = new Set(['confirm', 'choose', 'unclear-answer', 'cancelled', 'confirm-action']);
 const FAILURES = new Set(['illegal', 'unrecognized', 'not-your-turn', 'error']);
+/** Outcomes after which the player will likely say something else straight away. */
+const FOLLOW_UPS = new Set(['answer', 'repeat', ...FAILURES]);
 
 /**
  * The microphone, the speaker, and the turn-taking between them.
@@ -30,10 +32,11 @@ const FAILURES = new Set(['illegal', 'unrecognized', 'not-your-turn', 'error']);
  *   commands: ReturnType<typeof import('./useMoveCommands.js').useMoveCommands>,
  *   handsFree: boolean,
  *   speakPrompts: boolean,
+ *   announceMoves: boolean,
  *   onHandsFreeFailed: () => void,
  * }} options
  */
-export function useVoiceControl({ commands, handsFree, speakPrompts, onHandsFreeFailed }) {
+export function useVoiceControl({ commands, handsFree, speakPrompts, announceMoves, onHandsFreeFailed }) {
   const [supported] = useState(() => getSpeechRecognition() !== null);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
@@ -44,6 +47,7 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, onHandsFree
   const listenAgain = useRef(false);
   const continuous = useRef(null);
   const sayToken = useRef(0);
+  const lastMessage = useRef('');
   const awakeRef = useRef(false);
   const awakeTimer = useRef(null);
 
@@ -110,24 +114,25 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, onHandsFree
 
   const stopListening = useCallback(() => once.current?.stop(), []);
 
-  /** Says text with the microphone paused, then runs `then` (unless something newer was said meanwhile). */
-  const say = useCallback(
-    async (text, then) => {
-      const token = ++sayToken.current;
-      if (speakPrompts && text) {
-        continuous.current?.pause();
-        once.current?.abort();
-        await speak(text);
-        if (token !== sayToken.current) return;
-        continuous.current?.resume();
-      }
-      then?.();
-    },
-    [speakPrompts],
-  );
+  /**
+   * Says text with the microphone paused, then runs `then` (unless something
+   * newer was said meanwhile). With nothing to say, runs `then` at once.
+   */
+  const say = useCallback(async (text, then) => {
+    const token = ++sayToken.current;
+    if (text) {
+      continuous.current?.pause();
+      once.current?.abort();
+      await speak(text);
+      if (token !== sayToken.current) return;
+      continuous.current?.resume();
+    }
+    then?.();
+  }, []);
 
-  onUtterance.current = (alternatives) => {
-    const outcome = commands.handle(alternatives, { source: 'voice', needsWake: handsFree && !awakeRef.current });
+  /** Runs an utterance (or typed/keyboard request) through the conversation, and speaks the reply. */
+  const process = (alternatives, { source, needsWake = false }) => {
+    const outcome = commands.handle(alternatives, { source, needsWake });
     if (outcome.type === 'ignored') return;
     if (outcome.type === 'wake') {
       playSound('listening');
@@ -137,15 +142,34 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, onHandsFree
     setAwakeFor(false);
     if (FAILURES.has(outcome.type)) playSound('error');
 
-    say(outcome.say, () => {
+    // "Repeat" is an explicit request, so it's spoken even with spoken prompts off.
+    const text = outcome.type === 'repeat' ? lastMessage.current || 'There’s nothing to repeat yet.' : outcome.say;
+    if (outcome.type !== 'repeat' && text) lastMessage.current = text;
+    const spoken = outcome.type === 'repeat' || speakPrompts ? text : '';
+
+    say(spoken, () => {
+      // A reply to a side question leaves the earlier question (if any) still open.
+      const stillAsking = QUESTIONS.has(outcome.type) || (FOLLOW_UPS.has(outcome.type) && Boolean(commands.pending));
       if (handsFree) {
-        // Let the player retry without repeating the wake phrase. (Questions don't need it anyway.)
-        if (outcome.type === 'cancelled' || FAILURES.has(outcome.type)) setAwakeFor(true);
-      } else if (QUESTIONS.has(outcome.type)) {
+        // Let the player follow up or retry without repeating the wake phrase. (Answers never need it.)
+        if (!stillAsking && (FOLLOW_UPS.has(outcome.type) || outcome.type === 'cancelled')) setAwakeFor(true);
+      } else if (source === 'voice' && stillAsking) {
         listen();
       }
     });
   };
+
+  onUtterance.current = (alternatives) => process(alternatives, { source: 'voice', needsWake: handsFree && !awakeRef.current });
+
+  /** Reads out something that happened on the board (Stockfish's move, the result), if enabled. */
+  const announce = useCallback(
+    (text) => {
+      if (!text) return;
+      lastMessage.current = text;
+      if (announceMoves) say(text);
+    },
+    [announceMoves, say],
+  );
 
   // Hands-free: one long-running session for as long as the mode is on.
   useEffect(() => {
@@ -198,5 +222,14 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, onHandsFree
     stopListening,
     toggle: () => (once.current ? stopListening() : listen()),
     interrupt,
+    announce,
+    /** Keyboard shortcut for the microphone: push to talk, or in hands-free mode, the same as saying "make move". */
+    activate: () => {
+      if (!handsFree) return once.current ? stopListening() : listen();
+      playSound('listening');
+      setAwakeFor(true);
+    },
+    /** Asks something as if typed, but speaks the reply — for keyboard shortcuts. */
+    ask: (text) => process([text], { source: 'typed' }),
   };
 }

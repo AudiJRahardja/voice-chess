@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 
 const KEY = 'voice-chess:settings';
-const DEFAULTS = { sounds: true, speakPrompts: true, handsFree: false };
+const DEFAULTS = { sounds: true, speakPrompts: true, announceMoves: true, handsFree: false };
 
 function load() {
   try {

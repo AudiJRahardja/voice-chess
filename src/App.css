@@ -345,3 +345,39 @@ button:disabled {
   align-items: center;
   gap: 0.5rem;
 }
+
+.shortcuts {
+  margin-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.shortcuts summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.shortcuts dl {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.75rem 0;
+}
+
+.shortcuts dl > div {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 0.5rem;
+}
+
+.shortcuts dt,
+.shortcuts dd {
+  margin: 0;
+}
+
+kbd {
+  font-family: inherit;
+  font-size: 0.85em;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--panel-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+}

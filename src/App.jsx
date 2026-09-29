@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSound, setSoundsEnabled, soundForMove, unlockAudio } from './audio/sounds.js';
 import { Board } from './components/Board.jsx';
 import { GameControls } from './components/GameControls.jsx';
@@ -7,9 +7,14 @@ import { MovePanel } from './components/MovePanel.jsx';
 import { DIFFICULTY_LEVELS } from './engine/stockfishEngine.js';
 import { describeGameStatus } from './game/gameStatus.js';
 import { useChessGame } from './game/useChessGame.js';
+import { useKeyboardShortcuts } from './game/useKeyboardShortcuts.js';
 import { useMoveCommands } from './game/useMoveCommands.js';
 import { useSettings } from './game/useSettings.js';
 import { useVoiceControl } from './game/useVoiceControl.js';
+import { announceMove } from './voice/prompts.js';
+import { describeBoard } from './voice/queries.js';
+
+const MOVE_INPUT_ID = 'transcript-input';
 
 export default function App() {
   const [playerColor, setPlayerColor] = useState('w');
@@ -20,21 +25,25 @@ export default function App() {
   const { game, fen, history, isPlayerTurn, engineReady, engineThinking, engineError, playMove, newGame, undo } =
     useChessGame({ playerColor, difficulty });
 
-  const commands = useMoveCommands({ game, fen, isPlayerTurn, playMove });
+  const actions = useMemo(() => ({ undo, 'new-game': newGame }), [undo, newGame]);
+  const commands = useMoveCommands({ game, fen, isPlayerTurn, playerColor, playMove, actions });
   const turnOffHandsFree = useCallback(() => updateSettings({ handsFree: false }), [updateSettings]);
   const voice = useVoiceControl({
     commands,
     handsFree: settings.handsFree,
     speakPrompts: settings.speakPrompts,
+    announceMoves: settings.announceMoves,
     onHandsFreeFailed: turnOffHandsFree,
   });
+  useKeyboardShortcuts({ voice, commands, inputId: MOVE_INPUT_ID });
 
-  useMoveSounds({ game, history, playerColor, enabled: settings.sounds });
+  const announcement = useMoveFeedback({ game, history, playerColor, sounds: settings.sounds, announce: voice.announce });
 
   const status = describeGameStatus(game);
   const lastMove = history.at(-1);
   const { pending } = commands;
-  const proposedMoves = pending?.kind === 'confirm' ? [pending.move] : (pending?.options ?? []);
+  // Arrows for a move awaiting yes/no, or the options of a "which one?" (a "take back?" has none).
+  const proposedMoves = pending?.move ? [pending.move] : (pending?.options ?? []);
 
   const changeColor = (color) => {
     setPlayerColor(color);
@@ -59,6 +68,10 @@ export default function App() {
             <span>{status.text}</span>
             {engineNote && <span className="muted">{engineNote}</span>}
           </div>
+          <h2 className="visually-hidden">Board</h2>
+          <p id="board-description" className="visually-hidden">
+            {describeBoard(game, playerColor)}
+          </p>
           <Board
             game={game}
             fen={fen}
@@ -68,6 +81,9 @@ export default function App() {
             onMove={playMove}
             proposedMoves={proposedMoves}
           />
+          <p className="visually-hidden" role="status" aria-live="polite">
+            {announcement}
+          </p>
         </div>
 
         <aside className="side-column">
@@ -76,7 +92,8 @@ export default function App() {
             voice={voice}
             handsFree={settings.handsFree}
             onHandsFreeChange={(handsFree) => updateSettings({ handsFree })}
-            disabled={status.over}
+            gameOver={status.over}
+            inputId={MOVE_INPUT_ID}
           />
           <GameControls
             difficultyId={difficultyId}
@@ -96,9 +113,14 @@ export default function App() {
   );
 }
 
-/** A knock for every new move, whoever made it; silence for takebacks and new games. */
-function useMoveSounds({ game, history, playerColor, enabled }) {
-  useEffect(() => setSoundsEnabled(enabled), [enabled]);
+/**
+ * After every new move (not takebacks or new games): a knock, and — for
+ * Stockfish's moves and the end of the game — an announcement, read aloud if
+ * enabled and returned for the screen-reader live region.
+ */
+function useMoveFeedback({ game, history, playerColor, sounds, announce }) {
+  const [announcement, setAnnouncement] = useState('');
+  useEffect(() => setSoundsEnabled(sounds), [sounds]);
 
   // Browsers only allow audio once the page has been interacted with.
   useEffect(() => {
@@ -118,5 +140,12 @@ function useMoveSounds({ game, history, playerColor, enabled }) {
     if (!grew || !move) return;
     const sound = soundForMove(move, { inCheck: game.inCheck(), gameOver: game.isGameOver() });
     playSound(sound, { opponent: move.color !== playerColor });
-  }, [history, game, playerColor]);
+    const text = announceMove(move, game, playerColor);
+    if (text) {
+      setAnnouncement(text);
+      announce(text);
+    }
+  }, [history, game, playerColor, announce]);
+
+  return announcement;
 }
