@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { describeSpeechError, getSpeechRecognition, listenOnce } from './speechRecognition.js';
+import { describeSpeechError, getSpeechRecognition, listenContinuously, listenOnce } from './speechRecognition.js';
 
 /** Minimal stand-in for the browser's SpeechRecognition. */
 class FakeRecognition {
@@ -89,6 +89,87 @@ describe('listenOnce', () => {
     session.abort();
     expect(FakeRecognition.last.stop).toHaveBeenCalled();
     expect(FakeRecognition.last.abort).toHaveBeenCalled();
+  });
+});
+
+describe('listenContinuously', () => {
+  const setup = () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('window', { SpeechRecognition: FakeRecognition });
+    const handlers = { onResult: vi.fn(), onInterim: vi.fn(), onError: vi.fn() };
+    const session = listenContinuously(handlers);
+    return { session, handlers };
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('delivers each finished utterance', () => {
+    const { handlers } = setup();
+    const r = FakeRecognition.last;
+    expect(r.continuous).toBe(true);
+    r.onresult({ resultIndex: 0, ...resultEvent([{ alternatives: ['make move'], isFinal: true }]) });
+    r.onresult({
+      resultIndex: 1,
+      ...resultEvent([
+        { alternatives: ['make move'], isFinal: true },
+        { alternatives: ['knight'], isFinal: false },
+      ]),
+    });
+    expect(handlers.onResult).toHaveBeenCalledTimes(1);
+    expect(handlers.onResult).toHaveBeenCalledWith(['make move']);
+    expect(handlers.onInterim).toHaveBeenLastCalledWith('knight');
+  });
+
+  it('restarts when the browser ends the session', () => {
+    setup();
+    const first = FakeRecognition.last;
+    first.onend();
+    vi.advanceTimersByTime(100);
+    expect(FakeRecognition.last).not.toBe(first);
+    expect(FakeRecognition.last.start).toHaveBeenCalled();
+  });
+
+  it('stays quiet while paused and picks up again on resume', () => {
+    const { session, handlers } = setup();
+    const first = FakeRecognition.last;
+    session.pause();
+    expect(first.abort).toHaveBeenCalled();
+    first.onresult({ resultIndex: 0, ...resultEvent([{ alternatives: ['echo'], isFinal: true }]) });
+    first.onend();
+    vi.advanceTimersByTime(1000);
+    expect(FakeRecognition.last).toBe(first);
+    expect(handlers.onResult).not.toHaveBeenCalled();
+
+    session.resume();
+    expect(FakeRecognition.last).not.toBe(first);
+  });
+
+  it('gives up on a blocked microphone', () => {
+    const { handlers } = setup();
+    const first = FakeRecognition.last;
+    first.onerror({ error: 'not-allowed' });
+    first.onend();
+    vi.advanceTimersByTime(10000);
+    expect(handlers.onError).toHaveBeenCalledWith('not-allowed');
+    expect(FakeRecognition.last).toBe(first);
+  });
+
+  it('gives up after repeated failures', () => {
+    const { handlers } = setup();
+    for (let i = 0; i < 5; i++) {
+      FakeRecognition.last.onerror({ error: 'network' });
+      FakeRecognition.last.onend();
+      vi.advanceTimersByTime(60000);
+    }
+    expect(handlers.onError).toHaveBeenCalledWith('network');
+  });
+
+  it('stops for good', () => {
+    const { session } = setup();
+    const first = FakeRecognition.last;
+    session.stop();
+    first.onend();
+    vi.advanceTimersByTime(1000);
+    expect(FakeRecognition.last).toBe(first);
   });
 });
 

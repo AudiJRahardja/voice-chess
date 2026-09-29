@@ -56,6 +56,103 @@ export function listenOnce({ lang = 'en-US', onInterim, onResult, onError, onEnd
   return { stop: () => recognition.stop(), abort: () => recognition.abort() };
 }
 
+/** Errors that won't go away by retrying, so hands-free listening gives up on them. */
+const FATAL_ERRORS = new Set(['not-allowed', 'service-not-allowed', 'audio-capture', 'language-not-supported']);
+/** Consecutive failed sessions before hands-free listening gives up (e.g. offline). */
+const MAX_FAILURES = 5;
+
+/**
+ * Keeps listening until stopped, delivering each utterance's alternatives as
+ * it's finished. Browsers end recognition sessions on their own (after
+ * silence, or every minute or so), so this restarts them transparently, and
+ * backs off if they keep failing.
+ *
+ * pause() / resume() let the app stop listening while it speaks, so it never
+ * hears — and acts on — its own voice.
+ *
+ * @param {{
+ *   lang?: string,
+ *   onInterim?: (text: string) => void,
+ *   onResult: (alternatives: string[]) => void,
+ *   onError?: (code: string) => void,  called once when listening gives up
+ * }} handlers
+ * @returns {{ pause: () => void, resume: () => void, stop: () => void }}
+ */
+export function listenContinuously({ lang = 'en-US', onInterim, onResult, onError }) {
+  const Recognition = getSpeechRecognition();
+  if (!Recognition) throw new Error('Speech recognition is not supported in this browser.');
+
+  let stopped = false;
+  let paused = false;
+  let current = null;
+  let failures = 0;
+  let restartTimer;
+
+  const giveUp = (code) => {
+    stopped = true;
+    onError?.(code);
+  };
+
+  const begin = () => {
+    if (stopped || paused || current) return;
+    const recognition = new Recognition();
+    recognition.lang = lang;
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = MAX_ALTERNATIVES;
+    current = recognition;
+    let failed = false;
+
+    recognition.onresult = (event) => {
+      if (paused || stopped) return;
+      failures = 0;
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) onResult(Array.from(result, (alternative) => alternative.transcript));
+        else interim += result[0].transcript;
+      }
+      onInterim?.(interim);
+    };
+    recognition.onerror = (event) => {
+      if (FATAL_ERRORS.has(event.error)) giveUp(event.error);
+      else if (event.error !== 'no-speech' && event.error !== 'aborted') failed = true;
+    };
+    recognition.onend = () => {
+      if (current === recognition) current = null;
+      onInterim?.('');
+      if (failed && ++failures >= MAX_FAILURES) giveUp('network');
+      if (stopped || paused) return;
+      restartTimer = setTimeout(begin, failed ? 500 * 2 ** failures : 50);
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      current = null;
+      giveUp('start-failed');
+    }
+  };
+
+  begin();
+  return {
+    pause() {
+      paused = true;
+      clearTimeout(restartTimer);
+      current?.abort();
+    },
+    resume() {
+      paused = false;
+      begin();
+    },
+    stop() {
+      stopped = true;
+      clearTimeout(restartTimer);
+      current?.abort();
+    },
+  };
+}
+
 /**
  * Plain-English explanation of a SpeechRecognition error code, or null for
  * errors the user doesn't need to hear about.

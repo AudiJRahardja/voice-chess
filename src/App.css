@@ -302,3 +302,46 @@ button:disabled {
 .mic-unsupported {
   margin: 0 0 0.75rem;
 }
+
+.switch {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  cursor: pointer;
+}
+
+.switch input {
+  margin-top: 0.2rem;
+}
+
+.mic-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  color: var(--muted);
+}
+
+.mic-status-active {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+}
+
+.feedback-confirm {
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+
+.feedback-info {
+  border-left-color: var(--muted);
+}
+
+.toggles label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}

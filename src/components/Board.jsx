@@ -8,11 +8,14 @@ const HIGHLIGHT = {
   capture: { background: 'radial-gradient(circle, transparent 58%, rgba(15, 23, 42, 0.35) 60%)' },
 };
 
+const PROPOSED_ARROW = 'rgba(56, 189, 248, 0.85)';
+
 /**
  * Interactive board supporting both drag-and-drop and click-to-move.
- * Promotions from the board always promote to a queen.
+ * Promotions from the board always promote to a queen. Moves awaiting the
+ * player's yes/no (or "which one?") are drawn as arrows.
  */
-export function Board({ game, fen, playerColor, canMove, lastMove, onMove }) {
+export function Board({ game, fen, playerColor, canMove, lastMove, onMove, proposedMoves = [] }) {
   const [selected, setSelected] = useState(null);
 
   const targets = useMemo(
@@ -65,9 +68,11 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove }) {
           },
           onSquareClick: handleSquareClick,
           squareStyles,
+          arrows: proposedMoves.map((m) => ({ startSquare: m.from, endSquare: m.to, color: PROPOSED_ARROW })),
+          allowDrawingArrows: false,
           darkSquareStyle: { backgroundColor: '#7c8ea3' },
           lightSquareStyle: { backgroundColor: '#dfe6ee' },
-          animationDurationInMs: 200,
+          animationDurationInMs: 250,
         }}
       />
     </div>

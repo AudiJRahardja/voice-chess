@@ -1,72 +1,72 @@
 import { useCallback, useEffect, useState } from 'react';
-import { describeMove, describeOptions } from '../voice/describeMove.js';
-import { interpretAlternatives } from '../voice/interpret.js';
+import { respond } from '../voice/conversation.js';
+import { describeOutcome } from '../voice/prompts.js';
 
 /**
- * Glue between the transcript sources (text box, microphone)
- * and the game. Keeps the "which one did you mean?" state between turns and
- * turns match results into user-facing feedback.
+ * Glue between the transcript sources (text box, microphone, confirmation
+ * buttons) and the game. Holds what the app is waiting for — a yes/no, or a
+ * "which one?" answer — and applies the conversation rules in
+ * voice/conversation.js.
  *
  * @returns {{
- *   submit: (transcripts: string | string[]) => void,
+ *   handle: (alternatives: string | string[], context: { source: 'voice'|'typed', needsWake?: boolean })
+ *     => { type: string, say?: string },
+ *   confirm: () => void,
+ *   reject: () => void,
  *   choose: (move: import('chess.js').Move) => void,
- *   feedback: { kind: 'played'|'ambiguous'|'error', text: string } | null,
- *   options: import('chess.js').Move[],
+ *   pending: import('../voice/conversation.js').Pending,
+ *   feedback: ReturnType<typeof describeOutcome>,
  * }}
  */
 export function useMoveCommands({ game, fen, isPlayerTurn, playMove }) {
+  const [pending, setPending] = useState(null);
   const [feedback, setFeedback] = useState(null);
-  const [options, setOptions] = useState([]);
 
-  // A pending "which one?" question only makes sense for the position it was asked in.
-  useEffect(() => setOptions([]), [fen]);
+  // A question only makes sense for the position it was asked in.
+  useEffect(() => setPending(null), [fen]);
 
-  const play = useCallback(
-    (move, note = '') => {
-      const played = playMove({ from: move.from, to: move.to, promotion: move.promotion });
-      setOptions([]);
-      setFeedback(
-        played
-          ? { kind: 'played', text: `Played ${describeMove(played)}.${note}` }
-          : { kind: 'error', text: 'That move is no longer possible.' },
-      );
+  const apply = useCallback(
+    (outcome) => {
+      if (outcome.type === 'play') {
+        const { from, to, promotion } = outcome.move;
+        const played = playMove({ from, to, promotion });
+        setPending(null);
+        if (!played) {
+          setFeedback({ kind: 'error', text: 'That move is no longer possible.', say: '' });
+          return { type: 'error', say: '' };
+        }
+        outcome = { ...outcome, move: played };
+      } else if (outcome.type === 'confirm') {
+        setPending({ kind: 'confirm', move: outcome.move });
+      } else if (outcome.type === 'choose') {
+        setPending({ kind: 'choose', options: outcome.options });
+      } else if (outcome.type !== 'unclear-answer' && outcome.type !== 'not-your-turn') {
+        setPending(null);
+      }
+
+      const message = describeOutcome(outcome);
+      if (message) setFeedback(message);
+      return { ...outcome, say: message?.say ?? '' };
     },
     [playMove],
   );
 
-  const submit = useCallback(
-    (transcripts) => {
-      const alternatives = [].concat(transcripts).filter((text) => text?.trim());
-      if (!alternatives.length) return;
-      if (!isPlayerTurn) {
-        setFeedback({ kind: 'error', text: 'Please wait — it’s not your turn.' });
-        return;
-      }
-
-      const result = interpretAlternatives(alternatives, game, { pendingOptions: options });
-      const { heard } = result;
-      switch (result.status) {
-        case 'matched':
-          if (result.fuzzy) play(result.move, ` (closest legal move to “${heard}”)`);
-          else if (result.alternativeIndex > 0) play(result.move, ` (heard “${heard}”)`);
-          else play(result.move);
-          break;
-        case 'ambiguous':
-          setOptions(result.options);
-          setFeedback({ kind: 'ambiguous', text: describeOptions(result.options) });
-          break;
-        case 'illegal':
-          setFeedback({ kind: 'error', text: `“${heard}” isn’t a legal move here. Please try again.` });
-          break;
-        default:
-          setFeedback({
-            kind: 'error',
-            text: `Sorry, I didn’t understand “${heard}”. Try something like “knight f3” or “e2 to e4”.`,
-          });
-      }
+  const handle = useCallback(
+    (alternatives, { source, needsWake = false }) => {
+      const outcome = respond([].concat(alternatives), game, { pending, source, needsWake });
+      if (outcome.type === 'ignored') return outcome;
+      if (!isPlayerTurn) return apply({ type: 'not-your-turn' });
+      return apply(outcome);
     },
-    [game, isPlayerTurn, options, play],
+    [game, pending, isPlayerTurn, apply],
   );
 
-  return { submit, choose: play, feedback, options };
+  const confirm = useCallback(() => {
+    if (pending?.kind === 'confirm') apply({ type: 'play', move: pending.move });
+  }, [pending, apply]);
+  const reject = useCallback(() => apply({ type: 'cancelled' }), [apply]);
+  // Clicking an option is unambiguous, so it plays at once.
+  const choose = useCallback((move) => apply({ type: 'play', move }), [apply]);
+
+  return { handle, confirm, reject, choose, pending, feedback };
 }

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Chess } from 'chess.js';
 import { StockfishEngine } from '../engine/stockfishEngine.js';
 
+/** The engine never replies sooner than this after the player's move, so both moves are seen to happen. */
+const MIN_REPLY_MS = 600;
+
 /**
  * Owns the chess.js game, the Stockfish opponent and the turn loop.
  * UI components read the returned state and call the returned actions; they
@@ -45,19 +48,33 @@ export function useChessGame({ playerColor, difficulty }) {
     if (!engine || game.isGameOver() || game.turn() === playerColor) return;
 
     let cancelled = false;
+    let replyTimer;
+    const started = performance.now();
     setEngineThinking(true);
     engine
       .getBestMove(game.fen(), difficultyRef.current)
       .then((uci) => {
-        if (cancelled || !uci) return;
-        game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
-        sync();
+        if (cancelled) return;
+        if (!uci) return setEngineThinking(false);
+        // An instant reply lands while the player's piece is still sliding and the board
+        // appears to jump; pausing briefly lets each move animate and be heard on its own.
+        const wait = Math.max(0, MIN_REPLY_MS - (performance.now() - started));
+        replyTimer = setTimeout(() => {
+          if (cancelled) return;
+          game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+          sync();
+          setEngineThinking(false);
+        }, wait);
       })
-      .catch((error) => !cancelled && setEngineError(error))
-      .finally(() => !cancelled && setEngineThinking(false));
+      .catch((error) => {
+        if (cancelled) return;
+        setEngineError(error);
+        setEngineThinking(false);
+      });
 
     return () => {
       cancelled = true;
+      clearTimeout(replyTimer);
       engine.stop();
       setEngineThinking(false);
     };
