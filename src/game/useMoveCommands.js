@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { describeMove, describeOptions } from '../voice/describeMove.js';
-import { interpretTranscript } from '../voice/interpret.js';
+import { interpretAlternatives } from '../voice/interpret.js';
 
 /**
- * Glue between a transcript source (the text box now, the microphone later)
+ * Glue between the transcript sources (text box, microphone)
  * and the game. Keeps the "which one did you mean?" state between turns and
  * turns match results into user-facing feedback.
  *
  * @returns {{
- *   submit: (transcript: string) => void,
+ *   submit: (transcripts: string | string[]) => void,
  *   choose: (move: import('chess.js').Move) => void,
  *   feedback: { kind: 'played'|'ambiguous'|'error', text: string } | null,
  *   options: import('chess.js').Move[],
@@ -35,18 +35,21 @@ export function useMoveCommands({ game, fen, isPlayerTurn, playMove }) {
   );
 
   const submit = useCallback(
-    (transcript) => {
-      const heard = transcript.trim();
-      if (!heard) return;
+    (transcripts) => {
+      const alternatives = [].concat(transcripts).filter((text) => text?.trim());
+      if (!alternatives.length) return;
       if (!isPlayerTurn) {
         setFeedback({ kind: 'error', text: 'Please wait — it’s not your turn.' });
         return;
       }
 
-      const result = interpretTranscript(heard, game, { pendingOptions: options });
+      const result = interpretAlternatives(alternatives, game, { pendingOptions: options });
+      const { heard } = result;
       switch (result.status) {
         case 'matched':
-          play(result.move, result.fuzzy ? ` (closest legal move to “${heard}”)` : '');
+          if (result.fuzzy) play(result.move, ` (closest legal move to “${heard}”)`);
+          else if (result.alternativeIndex > 0) play(result.move, ` (heard “${heard}”)`);
+          else play(result.move);
           break;
         case 'ambiguous':
           setOptions(result.options);

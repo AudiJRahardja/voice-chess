@@ -2,13 +2,13 @@
 
 Play chess against Stockfish by speaking your moves — "knight f3", "e2 to e4", "bishop takes pawn", "castle kingside". Everything runs in the browser: no server, no API keys, no paid services.
 
-> **Status:** Phase 2 of 6. The board, the Stockfish opponent, and the transcript → move pipeline are done and tested. Moves can be typed into a box that stands in for the speech recogniser; microphone input is next.
+> **Status:** Phase 3 of 6. Click **Speak a move** (Chrome or Edge) and say your move, or type it. Spoken + on-screen confirmation before a move is played is next.
 
 | Phase | Feature | Status |
 | --- | --- | --- |
 | 1 | Playable board vs. Stockfish (drag / click) | ✅ |
 | 2 | Typed "transcript" input + parser/matcher unit tests | ✅ |
-| 3 | Web Speech API microphone input | ⏳ |
+| 3 | Web Speech API microphone input | ✅ |
 | 4 | Spoken + on-screen confirmation before a move is played | ⏳ |
 | 5 | Screen-reader announcements, keyboard fallback, spoken queries | ⏳ |
 | 6 | Mic toggle, "didn't catch that" feedback, polish | ⏳ |
@@ -20,7 +20,7 @@ Requires [Node.js](https://nodejs.org/) 20 or newer.
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # parser + matcher unit tests
+npm test           # voice core + speech adapter unit tests
 npm run accuracy   # transcript accuracy benchmark
 npm run build      # static site in dist/
 ```
@@ -48,10 +48,11 @@ Import the repository in Vercel; the Vite preset works unchanged (build command 
 | --- | --- |
 | `src/voice/parser.js` | Raw transcript → **candidate move**: whatever the speaker said about the piece, origin, destination, capture, promotion or castling. Knows nothing about the board. |
 | `src/voice/matcher.js` | Candidate + current position → **the one legal move meant**, a **disambiguation request**, or **illegal**. |
-| `src/voice/interpret.js` | The single entry point: transcript in, decision out. Also resolves answers to "which one did you mean?". |
-| `src/voice/voiceEngine.js` | *(Phase 3)* Wraps the Web Speech API and feeds transcripts to `interpret`. |
+| `src/voice/interpret.js` | The single entry point: transcript in, decision out. Also resolves answers to "which one did you mean?", and picks the best of the recogniser's alternative transcripts. |
+| `src/voice/speechRecognition.js` | Thin adapter over the Web Speech API: listens for one utterance and returns up to 5 alternative transcripts. Maps error codes to plain-English messages. |
+| `src/game/useSpeechInput.js` | React state for the microphone: listening, live interim transcript, errors. |
 | `src/game/useChessGame.js` | chess.js game state and the player/engine turn loop. |
-| `src/game/useMoveCommands.js` | Glue between a transcript source and the game; holds the pending disambiguation. |
+| `src/game/useMoveCommands.js` | Glue between the transcript sources (typed or spoken) and the game; holds the pending disambiguation. |
 | `src/engine/stockfishEngine.js` | Promise-based UCI wrapper around Stockfish in a Web Worker. |
 
 ### Why parser, matcher and voice engine are separate
@@ -67,6 +68,8 @@ Import the repository in Vercel; the Vite preset works unchanged (build command 
 2. **Exact match.** Every legal move is compared with every detail the speaker gave. One match → done. Several → chess conventions break the tie the way a human would (a bare *"f3"* is a pawn move, as in algebraic notation; promotion defaults to a queen). Still several → ask *"Which move did you mean: Knight b1 to d2, or Knight f3 to d2?"* and accept answers like *"b1"*, *"the one on f3"* or *"second"*.
 3. **Fuzzy match.** If nothing matches exactly, a move that contradicts the speaker on exactly **one square coordinate** is accepted — only if it's the unique best (*"knight c4"* from the start → Nc3). Piece names are never forgiven: recognisers rarely confuse them, so *"bishop c4"* with no bishop able to go there is reported as illegal rather than turned into a pawn move. Fuzzy matches will always go through the confirmation step (Phase 4).
 4. **Otherwise** the command is reported as illegal or not understood, and the user is asked to try again — never silently ignored.
+
+**Spoken input uses every guess the recogniser makes.** The browser returns up to five alternative transcripts per utterance. Each is interpreted, and the best outcome wins: an exact match from any alternative, then a "which one?" question, then a fuzzy match. So a top guess of *"Knight at 3"* is rescued by the runner-up *"knight f3"*. If none of them work, the error quotes the top guess, because that's most likely what was said. A move that came from a runner-up is labelled with what was heard, and (like fuzzy matches) will go through confirmation in Phase 4.
 
 ## Accuracy
 

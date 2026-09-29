@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { describeMove } from '../voice/describeMove.js';
+import { MicButton } from './MicButton.jsx';
 
 /**
- * Typed stand-in for the speech recogniser: whatever is entered here goes
- * through exactly the same parser → matcher pipeline as a spoken transcript.
+ * Where the player says or types a move. Typed text goes through exactly the
+ * same parser → matcher pipeline as a spoken transcript.
  */
-export function TranscriptInput({ onSubmit, onChoose, feedback, options, disabled }) {
+export function TranscriptInput({ onSubmit, onChoose, feedback, options, disabled, speech }) {
   const [text, setText] = useState('');
 
   const handleSubmit = (event) => {
@@ -16,7 +17,8 @@ export function TranscriptInput({ onSubmit, onChoose, feedback, options, disable
 
   return (
     <section className="panel transcript" aria-labelledby="transcript-heading">
-      <h2 id="transcript-heading">Type a move</h2>
+      <h2 id="transcript-heading">Your move</h2>
+      <MicButton speech={speech} disabled={disabled} />
       <form onSubmit={handleSubmit} className="transcript-form">
         <label htmlFor="transcript-input" className="visually-hidden">
           Move, as you would say it

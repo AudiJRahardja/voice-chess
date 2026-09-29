@@ -7,6 +7,7 @@ import { DIFFICULTY_LEVELS } from './engine/stockfishEngine.js';
 import { describeGameStatus } from './game/gameStatus.js';
 import { useChessGame } from './game/useChessGame.js';
 import { useMoveCommands } from './game/useMoveCommands.js';
+import { useSpeechInput } from './game/useSpeechInput.js';
 
 export default function App() {
   const [playerColor, setPlayerColor] = useState('w');
@@ -17,6 +18,7 @@ export default function App() {
     useChessGame({ playerColor, difficulty });
 
   const commands = useMoveCommands({ game, fen, isPlayerTurn, playMove });
+  const speech = useSpeechInput({ onResult: commands.submit });
 
   const status = describeGameStatus(game);
   const lastMove = history.at(-1);
@@ -61,6 +63,7 @@ export default function App() {
             feedback={commands.feedback}
             options={commands.options}
             disabled={status.over}
+            speech={speech}
           />
           <GameControls
             difficultyId={difficultyId}
