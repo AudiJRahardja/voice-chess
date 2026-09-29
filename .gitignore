@@ -1,0 +1,7 @@
+node_modules
+dist
+# Copied from node_modules/stockfish by scripts/copy-engine.js
+public/stockfish
+*.local
+.DS_Store
+.vercel
