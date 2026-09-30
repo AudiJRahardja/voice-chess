@@ -10,3 +10,4 @@ ml/data
 ml/runs
 ml/.venv
 __pycache__
+ml/recordings
