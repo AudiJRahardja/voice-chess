@@ -219,25 +219,45 @@ const normalize = (text) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** An example of how the prompted move could be said, for the placeholder: "e6 to b8". */
+function exampleFor(command) {
+  const move = new Chess(command.fen).move(command.expect);
+  const example = `${move.from} to ${move.to}`;
+  return command.kind === 'wake+move' ? `make move ${example}` : example;
+}
+
 function showReview() {
   const { samples, heard } = state.clip;
   $('review').hidden = false;
   $('heard').textContent = heard[0] ?? '(nothing)';
   $('playback').src = URL.createObjectURL(new Blob([encodeWav(samples, SAMPLE_RATE)], { type: 'audio/wav' }));
-  $('label').value = isFree() ? normalize(heard[0] ?? '') : current().text;
+  if (isFree()) {
+    // Chrome's guess is a head start only if the app can read it; otherwise start empty.
+    const guess = normalize(heard[0] ?? '');
+    $('label').value = meansCommand(current(), guess) ? guess : '';
+    $('label').placeholder = `Type what you said, e.g. “${exampleFor(current())}”`;
+  } else {
+    $('label').value = current().text;
+    $('label').placeholder = '';
+  }
   checkLabel();
   if (isFree()) $('label').focus();
 }
 
 function checkLabel() {
-  const ok = meansCommand(current(), normalize($('label').value));
+  const text = normalize($('label').value);
+  const ok = meansCommand(current(), text);
   const tooShort = state.clip.samples.length < SAMPLE_RATE * 0.3;
   $('label-check').className = ok && !tooShort ? 'check-ok' : 'check-bad';
-  $('label-check').textContent = tooShort
-    ? '✗ The clip is (almost) silent — check the microphone and redo.'
-    : ok
-      ? '✓ The app reads this transcript as intended.'
-      : '✗ The app would not read this transcript as intended — fix it, or redo.';
+  let message;
+  if (tooShort) message = '✗ The clip is (almost) silent — check the microphone and redo.';
+  else if (ok) message = '✓ The app reads this transcript as intended. Press Enter to save.';
+  else if (isFree() && !text) {
+    message = 'Chrome misheard you — that’s fine, it’s saved as the v1 baseline. Type exactly what you said above.';
+  } else {
+    message = '✗ The app doesn’t read this as the prompted move — check the spelling of the squares (e.g. “e6 to b8”), or press R to redo.';
+  }
+  $('label-check').textContent = message;
   $('save').disabled = tooShort || !ok;
 }
 $('label').addEventListener('input', checkLabel);
