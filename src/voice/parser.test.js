@@ -194,6 +194,26 @@ describe('parseTranscript — misheard and sound-alike words', () => {
   });
 
   it.each([
+    ['the four', 'd4'],
+    ['eat four', 'e4'],
+    ['knight to have three', 'h3'],
+    ['knight half three', 'h3'],
+  ])('reads the common word in "%s" as a file before a spoken number', (text, to) => {
+    expect(squares(parsed(text)).to).toBe(to);
+  });
+
+  it.each([
+    ['I have to play knight f3', 'f'],
+    ['the two knights', null],
+    ['take the one on f3', 'f'],
+    ['eat for', null],
+  ])('does not read a file letter into "%s"', (text, toFile) => {
+    const c = parsed(text);
+    expect(c.fromFile ?? null).toBe(null);
+    expect(c.toFile ?? null).toBe(toFile);
+  });
+
+  it.each([
     ['night f3', 'n'],
     ['nite to f three', 'n'],
     ['horse f3', 'n'],

@@ -4,8 +4,10 @@ import { Board } from './components/Board.jsx';
 import { GameControls } from './components/GameControls.jsx';
 import { MoveHistory } from './components/MoveHistory.jsx';
 import { MovePanel } from './components/MovePanel.jsx';
+import { PlayerBar } from './components/PlayerBar.jsx';
 import { DIFFICULTY_LEVELS } from './engine/stockfishEngine.js';
 import { describeGameStatus } from './game/gameStatus.js';
+import { capturedPieces, materialPoints } from './game/material.js';
 import { useChessGame } from './game/useChessGame.js';
 import { useKeyboardShortcuts } from './game/useKeyboardShortcuts.js';
 import { useMoveCommands } from './game/useMoveCommands.js';
@@ -50,24 +52,33 @@ export default function App() {
     newGame();
   };
 
+  const engineColor = playerColor === 'w' ? 'b' : 'w';
+  const captured = capturedPieces(history);
+  const points = materialPoints(game);
+  const lead = points[playerColor] - points[engineColor];
   let engineNote = null;
-  if (engineError) engineNote = 'The chess engine failed to load. Try reloading the page.';
+  if (engineError) engineNote = 'Engine failed to load — try reloading the page.';
   else if (!engineReady) engineNote = 'Loading engine…';
-  else if (engineThinking) engineNote = 'Stockfish is thinking…';
+  else if (engineThinking) engineNote = 'Thinking…';
 
   return (
     <div className="app">
       <header className="app-header">
         <h1>Voice Chess</h1>
-        <p className="muted">Play Stockfish by dragging, clicking — or speaking your moves.</p>
+        <p className="muted">Play Stockfish by speaking, typing, clicking, dragging or using the arrow keys.</p>
       </header>
 
       <main className="layout">
         <div className="board-column">
-          <div className={`status ${status.over ? 'status-over' : ''}`}>
-            <span>{status.text}</span>
-            {engineNote && <span className="muted">{engineNote}</span>}
-          </div>
+          <PlayerBar
+            name="Stockfish"
+            detail={difficulty.label}
+            color={engineColor}
+            captured={captured[engineColor]}
+            advantage={-lead}
+            active={!status.over && game.turn() === engineColor}
+            note={engineNote}
+          />
           <h2 className="visually-hidden">Board</h2>
           <p id="board-description" className="visually-hidden">
             {describeBoard(game, playerColor)}
@@ -81,6 +92,25 @@ export default function App() {
             onMove={playMove}
             proposedMoves={proposedMoves}
           />
+          <PlayerBar
+            name="You"
+            color={playerColor}
+            captured={captured[playerColor]}
+            advantage={lead}
+            active={!status.over && game.turn() === playerColor}
+            note={!status.over && game.turn() === playerColor ? 'Your move' : null}
+          />
+          {/* Whose turn it is shows on the player bars; this line is for check and the result. */}
+          {(status.over || game.inCheck()) && (
+            <div className={`status ${status.over ? 'status-over' : 'status-check'}`}>
+              <span>{status.text}</span>
+              {status.over && (
+                <button type="button" onClick={newGame}>
+                  Play again
+                </button>
+              )}
+            </div>
+          )}
           <p className="visually-hidden" role="status" aria-live="polite">
             {announcement}
           </p>

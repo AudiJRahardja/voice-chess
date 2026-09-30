@@ -26,16 +26,19 @@ export const QUEENSIDE_WORDS = ['queenside', 'long'];
  * File letters. `always` forms are safe to read as a file anywhere; `ifRankFollows`
  * forms are ordinary English words ("a", "see", "if") that only count as a
  * file when immediately followed by something that can be a rank.
+ * `ifNumberFollows` forms are even more common words ("the", "have") that
+ * need an unmistakable rank after them — "the four" is d4, but "have to" and
+ * "the two" are plain English, never h2 or d2.
  */
 export const FILE_WORDS = {
-  a: { always: ['alpha', 'alfa'], ifRankFollows: ['a', 'ay', 'eh'] },
-  b: { always: ['b', 'bee', 'bravo'], ifRankFollows: ['be', 'bea'] },
-  c: { always: ['c', 'cee', 'charlie'], ifRankFollows: ['see', 'sea', 'si'] },
-  d: { always: ['d', 'dee', 'delta'], ifRankFollows: ['di'] },
-  e: { always: ['e', 'ee', 'echo'], ifRankFollows: ['he'] },
-  f: { always: ['f', 'ef', 'eff', 'foxtrot'], ifRankFollows: ['if', 'of'] },
-  g: { always: ['g', 'gee', 'golf', 'jee'], ifRankFollows: ['ji', 'gi'] },
-  h: { always: ['h', 'aitch', 'hotel'], ifRankFollows: ['age', 'each', 'edge'] },
+  a: { always: ['alpha', 'alfa'], ifRankFollows: ['a', 'ay', 'eh'], ifNumberFollows: [] },
+  b: { always: ['b', 'bee', 'bravo'], ifRankFollows: ['be', 'bea'], ifNumberFollows: [] },
+  c: { always: ['c', 'cee', 'charlie'], ifRankFollows: ['see', 'sea', 'si'], ifNumberFollows: [] },
+  d: { always: ['d', 'dee', 'delta'], ifRankFollows: ['di'], ifNumberFollows: ['the'] },
+  e: { always: ['e', 'ee', 'echo'], ifRankFollows: ['he'], ifNumberFollows: ['eat'] },
+  f: { always: ['f', 'ef', 'eff', 'foxtrot'], ifRankFollows: ['if', 'of'], ifNumberFollows: [] },
+  g: { always: ['g', 'gee', 'golf', 'jee'], ifRankFollows: ['ji', 'gi'], ifNumberFollows: [] },
+  h: { always: ['h', 'aitch', 'hotel'], ifRankFollows: ['age', 'each', 'edge'], ifNumberFollows: ['have', 'half'] },
 };
 
 /**

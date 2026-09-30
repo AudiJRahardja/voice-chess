@@ -1,23 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
+import { describeSelection, describeSquare, startSquare, stepSquare } from '../game/boardCursor.js';
+import { describeMove } from '../voice/describeMove.js';
+import { PromotionPicker } from './PromotionPicker.jsx';
 
 const HIGHLIGHT = {
   lastMove: { background: 'rgba(255, 214, 10, 0.35)' },
   selected: { background: 'rgba(56, 189, 248, 0.5)' },
   target: { background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)' },
   capture: { background: 'radial-gradient(circle, transparent 58%, rgba(15, 23, 42, 0.35) 60%)' },
+  cursor: { boxShadow: 'inset 0 0 0 4px #f59e0b' },
 };
 
 const PROPOSED_ARROW = 'rgba(56, 189, 248, 0.85)';
 
+const BOARD_LABEL =
+  'Chess board. Arrow keys move around the board; Enter or Space picks up a piece and puts it down; Escape lets go.';
+
 /**
- * Interactive board supporting both drag-and-drop and click-to-move.
- * Promotions from the board always promote to a queen. Moves awaiting the
- * player's yes/no (or "which one?") are drawn as arrows.
+ * Interactive board: drag-and-drop, click-to-move, or the keyboard (arrow
+ * keys + Enter). A pawn reaching the last rank asks which piece to promote
+ * to. Moves awaiting the player's yes/no (or "which one?") are drawn as arrows.
+ *
+ * Screen readers can't use the drawn squares, so the board is one focusable
+ * "application" whose live region says what's under the cursor.
  */
 export function Board({ game, fen, playerColor, canMove, lastMove, onMove, proposedMoves = [] }) {
   const [selected, setSelected] = useState(null);
+  const [cursor, setCursor] = useState(() => startSquare(playerColor));
+  const [showCursor, setShowCursor] = useState(false);
+  const [promotion, setPromotion] = useState(null);
+  const [message, setMessage] = useState('');
   const boardRef = useUntabbable();
+  const fromPointer = useRef(false);
+  const returnFocus = useRef(null);
+  const quietFocus = useRef(false);
 
   const targets = useMemo(
     () => (selected ? game.moves({ square: selected, verbose: true }) : []),
@@ -25,66 +42,161 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove, propo
     [selected, fen],
   );
 
-  const tryMove = (from, to) => {
-    const promotion = game
-      .moves({ square: from, verbose: true })
-      .some((m) => m.to === to && m.promotion)
-      ? 'q'
-      : undefined;
-    return Boolean(onMove({ from, to, promotion }));
+  // A takeback or new game drops whatever was half done.
+  useEffect(() => {
+    setSelected(null);
+    setPromotion(null);
+  }, [fen]);
+  useEffect(() => setCursor(startSquare(playerColor)), [playerColor]);
+
+  const isOwnPiece = (piece) => piece?.color === playerColor;
+
+  const play = (move) => {
+    const result = onMove(move);
+    setMessage(result ? `You played ${describeMove(result)}.` : 'That move isn’t legal.');
+    return Boolean(result);
   };
 
-  const isOwnPiece = (piece) => piece?.pieceType[0] === playerColor;
+  /** Plays from → to, or opens the promotion picker first. */
+  const tryMove = (from, to) => {
+    const promotes = game.moves({ square: from, verbose: true }).some((m) => m.to === to && m.promotion);
+    if (!promotes) return play({ from, to });
+    returnFocus.current = { element: document.activeElement, cursor: showCursor };
+    setPromotion({ from, to });
+    return false;
+  };
 
-  const handleSquareClick = ({ square, piece }) => {
-    if (!canMove) return;
-    if (selected && targets.some((m) => m.to === square)) {
-      tryMove(selected, square);
-      setSelected(null);
-    } else {
-      setSelected(isOwnPiece(piece) && square !== selected ? square : null);
+  const closePromotion = (piece) => {
+    const pending = promotion;
+    setPromotion(null);
+    if (piece) play({ ...pending, promotion: piece });
+    else setMessage('Promotion cancelled.');
+    const { element, cursor: hadCursor } = returnFocus.current;
+    if (element === boardRef.current) {
+      quietFocus.current = true; // keep "You played…" rather than re-reading the square
+      boardRef.current?.focus();
+      setShowCursor(hadCursor);
     }
   };
 
+  /** A click, or Enter / Space on the cursor: pick up, put down or let go of a piece. */
+  const activate = (square) => {
+    setCursor(square);
+    if (!canMove) {
+      setMessage(game.isGameOver() ? 'The game is over.' : 'Wait — it’s Stockfish’s turn.');
+      return;
+    }
+    const piece = game.get(square);
+    if (selected && targets.some((m) => m.to === square)) {
+      setSelected(null);
+      tryMove(selected, square);
+    } else if (isOwnPiece(piece) && square !== selected) {
+      setSelected(square);
+      setMessage(describeSelection(square, piece, game.moves({ square, verbose: true })));
+    } else {
+      setMessage(selected ? 'Let go of the piece.' : `${describeSquare(game, square, playerColor)}. Nothing to pick up.`);
+      setSelected(null);
+    }
+  };
+
+  const onKeyDown = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const next = stepSquare(cursor, event.key, playerColor);
+    if (next) {
+      setCursor(next);
+      setMessage(describeSquare(game, next, playerColor, { selected, targets }));
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      activate(cursor);
+    } else if (event.key === 'Escape' && selected) {
+      setSelected(null);
+      setMessage('Let go of the piece.');
+    } else {
+      return; // everything else is a page-wide shortcut (M, Y, N, B…)
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    setShowCursor(true);
+  };
+
   const squareStyles = {};
+  const addStyle = (square, style) => (squareStyles[square] = { ...squareStyles[square], ...style });
   if (lastMove) {
-    squareStyles[lastMove.from] = HIGHLIGHT.lastMove;
-    squareStyles[lastMove.to] = HIGHLIGHT.lastMove;
+    addStyle(lastMove.from, HIGHLIGHT.lastMove);
+    addStyle(lastMove.to, HIGHLIGHT.lastMove);
   }
-  if (selected) squareStyles[selected] = HIGHLIGHT.selected;
-  for (const m of targets) squareStyles[m.to] = m.captured ? HIGHLIGHT.capture : HIGHLIGHT.target;
+  if (selected) addStyle(selected, HIGHLIGHT.selected);
+  for (const m of targets) addStyle(m.to, m.captured ? HIGHLIGHT.capture : HIGHLIGHT.target);
+  if (showCursor) addStyle(cursor, HIGHLIGHT.cursor);
 
   return (
-    // The drawn board has no text a screen reader could use; #board-description stands in for it.
-    <div className="board" aria-hidden="true" ref={boardRef}>
-      <Chessboard
-        options={{
-          id: 'main-board',
-          position: fen,
-          boardOrientation: playerColor === 'w' ? 'white' : 'black',
-          allowDragging: canMove,
-          canDragPiece: ({ piece }) => isOwnPiece(piece),
-          onPieceDrop: ({ sourceSquare, targetSquare }) => {
-            setSelected(null);
-            return targetSquare ? tryMove(sourceSquare, targetSquare) : false;
-          },
-          onSquareClick: handleSquareClick,
-          squareStyles,
-          arrows: proposedMoves.map((m) => ({ startSquare: m.from, endSquare: m.to, color: PROPOSED_ARROW })),
-          allowDrawingArrows: false,
-          darkSquareStyle: { backgroundColor: '#7c8ea3' },
-          lightSquareStyle: { backgroundColor: '#dfe6ee' },
-          animationDurationInMs: 250,
+    <div className="board-wrap">
+      <div
+        className="board"
+        ref={boardRef}
+        tabIndex={0}
+        role="application"
+        aria-label={BOARD_LABEL}
+        onKeyDown={onKeyDown}
+        onPointerDown={() => {
+          fromPointer.current = true;
+          setShowCursor(false);
         }}
-      />
+        onFocus={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (!fromPointer.current && !quietFocus.current) {
+            setShowCursor(true);
+            setMessage(describeSquare(game, cursor, playerColor, { selected, targets }));
+          }
+          fromPointer.current = false;
+          quietFocus.current = false;
+        }}
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setShowCursor(false);
+        }}
+      >
+        {/* The drawn squares carry no text a screen reader could use; the live region below stands in. */}
+        <div aria-hidden="true">
+          <Chessboard
+            options={{
+              id: 'main-board',
+              position: fen,
+              boardOrientation: playerColor === 'w' ? 'white' : 'black',
+              allowDragging: canMove && !promotion,
+              canDragPiece: ({ piece }) => piece?.pieceType[0] === playerColor,
+              onPieceDrop: ({ sourceSquare, targetSquare }) => {
+                setSelected(null);
+                return targetSquare ? tryMove(sourceSquare, targetSquare) : false;
+              },
+              onSquareClick: ({ square }) => !promotion && activate(square),
+              squareStyles,
+              arrows: proposedMoves.map((m) => ({ startSquare: m.from, endSquare: m.to, color: PROPOSED_ARROW })),
+              allowDrawingArrows: false,
+              darkSquareStyle: { backgroundColor: 'var(--square-dark)' },
+              lightSquareStyle: { backgroundColor: 'var(--square-light)' },
+              animationDurationInMs: 250,
+            }}
+          />
+        </div>
+        <p className="visually-hidden" aria-live="polite">
+          {message}
+        </p>
+      </div>
+      {promotion && (
+        <PromotionPicker
+          square={promotion.to}
+          color={playerColor}
+          onChoose={closePromotion}
+          onCancel={() => closePromotion(null)}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * The drag library makes every piece a Tab stop, so keyboard users would have
- * to tab through 32 unlabelled pieces to reach the move box. Keyboard play
- * goes through the move box instead, so take them out of the Tab order —
+ * The drag library makes every piece a Tab stop, which would put 32
+ * unlabelled stops between the board and the move box. The board itself is
+ * the one Tab stop (arrow keys move within it), so take the pieces out —
  * including pieces re-rendered after each move.
  */
 function useUntabbable() {
@@ -92,7 +204,7 @@ function useUntabbable() {
   useEffect(() => {
     const root = ref.current;
     if (!root) return undefined;
-    const untab = () => root.querySelectorAll('[tabindex="0"]').forEach((el) => el.setAttribute('tabindex', '-1'));
+    const untab = () => root.querySelectorAll('[tabindex="0"]').forEach((el) => el !== root && el.setAttribute('tabindex', '-1'));
     untab();
     const observer = new MutationObserver(untab);
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['tabindex'] });

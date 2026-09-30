@@ -46,6 +46,7 @@ const lookup = (entries) => new Map(entries.flatMap(([value, words]) => words.ma
 const PIECES = lookup(Object.entries(PIECE_WORDS));
 const FILES = lookup(Object.entries(FILE_WORDS).map(([f, w]) => [f, w.always]));
 const FILES_IF_RANK_FOLLOWS = lookup(Object.entries(FILE_WORDS).map(([f, w]) => [f, w.ifRankFollows]));
+const FILES_IF_NUMBER_FOLLOWS = lookup(Object.entries(FILE_WORDS).map(([f, w]) => [f, w.ifNumberFollows]));
 const RANKS = lookup(Object.entries(RANK_WORDS).map(([r, w]) => [r, w.always]));
 const RANKS_IF_FILE_BEFORE = lookup(Object.entries(RANK_WORDS).map(([r, w]) => [r, w.ifFileBefore]));
 const CAPTURES = new Set(CAPTURE_WORDS);
@@ -119,6 +120,8 @@ function algebraicTokens([, piece, fromFile, fromRank, capture, to, promotion]) 
 }
 
 const canBeRank = (item) => item?.word !== undefined && (RANKS.has(item.word) || RANKS_IF_FILE_BEFORE.has(item.word));
+// "one" and "two" are left out: "the one on f3", "the two knights", "have two moves".
+const isNumber = (item) => RANKS.has(item?.word) && !['one', 'two'].includes(item.word);
 
 /** Maps words to typed tokens, resolving context-dependent homophones. */
 function classifyWords(items) {
@@ -151,6 +154,8 @@ function classifyWords(items) {
     else if (FILES.has(word)) tokens.push({ t: 'file', v: FILES.get(word), index: i });
     else if (FILES_IF_RANK_FOLLOWS.has(word) && canBeRank(items[i + 1])) {
       tokens.push({ t: 'file', v: FILES_IF_RANK_FOLLOWS.get(word), index: i });
+    } else if (FILES_IF_NUMBER_FOLLOWS.has(word) && isNumber(items[i + 1])) {
+      tokens.push({ t: 'file', v: FILES_IF_NUMBER_FOLLOWS.get(word), index: i });
     } else if (RANKS.has(word)) tokens.push({ t: 'rank', v: RANKS.get(word), index: i });
     else if (TOS.has(word)) {
       // "promote to queen": the "to" belongs to the promotion, not the move.

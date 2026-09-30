@@ -8,6 +8,7 @@ export function MoveHistory({ history }) {
     if (list) list.scrollTop = list.scrollHeight;
   }, [history.length]);
 
+  const latest = history.length;
   const rows = [];
   for (let i = 0; i < history.length; i += 2) {
     rows.push({ number: i / 2 + 1, white: history[i]?.san, black: history[i + 1]?.san });
@@ -23,8 +24,8 @@ export function MoveHistory({ history }) {
           {rows.map((row) => (
             <li key={row.number}>
               <span className="move-number">{row.number}.</span>
-              <span>{row.white}</span>
-              <span>{row.black ?? ''}</span>
+              <span className={latest === row.number * 2 - 1 ? 'history-latest' : undefined}>{row.white}</span>
+              <span className={latest === row.number * 2 ? 'history-latest' : undefined}>{row.black ?? ''}</span>
             </li>
           ))}
         </ol>

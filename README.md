@@ -2,7 +2,7 @@
 
 Play chess against Stockfish by speaking your moves — "knight f3", "e2 to e4", "bishop takes pawn", "castle kingside". Everything runs in the browser: no server, no API keys, no paid services.
 
-> **Status:** Phase 5 of 6. Speak your moves with a button or hands-free ("make move"); every spoken move is read back and only played after you say **yes**. Ask about the position by voice, hear Stockfish's moves, and play entirely from the keyboard or a screen reader. Final polish is next.
+> **Status:** Phase 5 of 6. Speak your moves with a button or hands-free ("make move"); every spoken move is read back and only played after you say **yes**. Ask about the position by voice, hear Stockfish's moves, and play entirely from the keyboard or a screen reader. Phase 6 polish is in; what's left is testing with real voices and real screen-reader users.
 
 | Phase | Feature | Status |
 | --- | --- | --- |
@@ -11,7 +11,7 @@ Play chess against Stockfish by speaking your moves — "knight f3", "e2 to e4",
 | 3 | Web Speech API microphone input | ✅ |
 | 4 | Spoken + on-screen confirmation before a move is played | ✅ |
 | 5 | Screen-reader announcements, keyboard fallback, spoken queries | ✅ |
-| 6 | Polish (hands-free mode, move sounds and "didn't catch that" feedback landed early, with Phase 4) | ⏳ |
+| 6 | Polish: promotion picker, keyboard-navigable board, player bars, light theme, mobile layout (hands-free mode, move sounds and "didn't catch that" feedback landed early, with Phase 4) | ✅ |
 
 ## Getting started
 
@@ -66,7 +66,14 @@ Questions are recognised before moves, so *"what's on e4"* is never mistaken for
 
 ### Keyboard and screen readers
 
-Everything works without a mouse. The move box accepts moves, questions and yes/no answers, and these single-key shortcuts work whenever you're not typing in it:
+Everything works without a mouse. There are two ways to move:
+
+- **On the board.** Tab to the board (it's the first stop on the page), then use the **arrow keys** to move an orange cursor — "up" is always towards Stockfish, whichever colour you play. **Home / End** jump to the ends of the rank, **Page Up / Page Down** to the ends of the file. **Enter** or **Space** picks up the piece under the cursor and puts it down; **Escape** lets go. Each step is announced (*"e4, empty, you can move here"*, *"Knight g1 selected. It can go to f3 or h3."*).
+- **In the move box.** It accepts moves, questions and yes/no answers.
+
+When a pawn reaches the last rank — by keyboard, click or drag — a picker asks which piece to promote to. The queen is focused first, so Enter takes it; **Q / R / B / N** choose directly and **Escape** cancels.
+
+These single-key shortcuts work whenever you're not typing in the move box:
 
 | Key | Action |
 | --- | --- |
@@ -81,7 +88,7 @@ Everything works without a mouse. The move box accepts moves, questions and yes/
 For screen readers:
 
 - Replies to what you say or type are in a polite live region; Stockfish's moves, check and the result are announced in another.
-- The drawn board is hidden from screen readers — its squares carry no useful text — and replaced by a text list of every piece, updated after each move ("Your pieces: king e1; queen d1; …"). The pieces are also taken out of the Tab order, so Tab goes straight from the microphone to the move box.
+- The drawn board is hidden from screen readers — its squares carry no useful text — and replaced by a text list of every piece, updated after each move ("Your pieces: king e1; queen d1; …"). The board is a single Tab stop (an ARIA "application"): the drag library's 32 unlabelled pieces are taken out of the Tab order, and a live region says what's under the cursor.
 - Screen readers use single letters for navigation in browse mode, so the shortcuts above need focus/forms mode. The move box always works: type *"where is my queen"*, *"yes"*, *"take back"*.
 - If you use a screen reader, you may want to turn off **Speak questions aloud** and **Read Stockfish's moves aloud**, since your screen reader already reads them.
 - The page was checked with [axe-core](https://github.com/dequelabs/axe-core) (no violations) and driven end to end with a scripted microphone in headless Edge; it has not yet been tested with NVDA, JAWS or VoiceOver by a real screen-reader user.
@@ -122,6 +129,8 @@ Import the repository in Vercel; the Vite preset works unchanged (build command 
 | `src/game/useVoiceControl.js` | The microphone, the speaker and the turn-taking between them: push-to-talk vs hands-free, pausing the mic while speaking, re-listening for answers. |
 | `src/game/useSettings.js` | Player preferences (sounds, spoken prompts, read-out moves, hands-free), remembered in localStorage. |
 | `src/game/useKeyboardShortcuts.js` | Single-key shortcuts for mouse-free play. |
+| `src/game/boardCursor.js` | The board's keyboard cursor: arrow-key movement (relative to the player's side) and what's announced for each square. |
+| `src/game/material.js` | Piece values, material count and captured pieces, for the player bars and "who's winning". |
 | `src/game/useChessGame.js` | chess.js game state and the player/engine turn loop. The engine waits at least 600 ms before replying so each move animates and is heard on its own. |
 | `src/game/useMoveCommands.js` | Glue between the transcript sources (typed, spoken, buttons) and the game; holds the pending question. |
 | `src/engine/stockfishEngine.js` | Promise-based UCI wrapper around Stockfish in a Web Worker. |
@@ -135,7 +144,7 @@ Import the repository in Vercel; the Vite preset works unchanged (build command 
 
 ### How matching works
 
-1. **Parse.** Homophones are resolved by context rather than a blind lookup table: "to" is the digit 2 only straight after a file letter, so *"e to e four"* is e2–e4 while *"knight to f3"* keeps "to" as a preposition. Words like "a", "see" or "for" only count as coordinates when the neighbouring word makes that plausible. Recognisers that glue a square into one word (*"before"* → be+fore → b4, *"done"* → d1) are handled by splitting unknown words.
+1. **Parse.** Homophones are resolved by context rather than a blind lookup table: "to" is the digit 2 only straight after a file letter, so *"e to e four"* is e2–e4 while *"knight to f3"* keeps "to" as a preposition. Words like "a", "see" or "for" only count as coordinates when the neighbouring word makes that plausible, and very common words ("the", "have", "eat", "half") only when an unmistakable number follows — *"the four"* is d4, but *"have to"* and *"the two knights"* stay English. Recognisers that glue a square into one word (*"before"* → be+fore → b4, *"done"* → d1) are handled by splitting unknown words.
 2. **Exact match.** Every legal move is compared with every detail the speaker gave. One match → done. Several → chess conventions break the tie the way a human would (a bare *"f3"* is a pawn move, as in algebraic notation; promotion defaults to a queen). Still several → ask *"Which move did you mean: Knight b1 to d2, or Knight f3 to d2?"* and accept answers like *"b1"*, *"the one on f3"* or *"second"*.
 3. **Fuzzy match.** If nothing matches exactly, a move that contradicts the speaker on exactly **one square coordinate** is accepted — only if it's the unique best (*"knight c4"* from the start → Nc3). Piece names are never forgiven: recognisers rarely confuse them, so *"bishop c4"* with no bishop able to go there is reported as illegal rather than turned into a pawn move. Fuzzy matches always go through confirmation, even when typed.
 4. **Otherwise** the command is reported as illegal or not understood, and the user is asked to try again — never silently ignored.
@@ -148,7 +157,7 @@ Two different measurements:
 
 **Typed transcript benchmark** (`npm run accuracy`, fixture in `src/voice/accuracy/phrasings.js`): 84 transcripts written to resemble what a speech recogniser returns — algebraic notation, spoken coordinates, captures, castling, sound-alikes, ambiguous and illegal requests.
 
-> Tested against **84** phrasings, **80 (95.2%)** resolved to the intended outcome; 2 of those were recovered by fuzzy matching. All 4 misses are unfamiliar homophones (*"eat four"*, *"the four"*, *"have three"*, *"half three"*). They are reported back as not understood or ambiguous, so none of them produces a wrong move.
+> Tested against **84** phrasings, **84 (100%)** resolved to the intended outcome; 2 of those were recovered by fuzzy matching. The last four misses (*"eat four"*, *"the four"*, *"have three"*, *"half three"*) were fixed in Phase 6. The fixture was written alongside the parser, so 100% here says little about real speech — see below.
 
 **Real speech** *(to be filled in after Phase 3 testing with a microphone)*:
 
@@ -159,9 +168,8 @@ Two different measurements:
 - **Browser support.** Speech input uses the Web Speech API (`webkitSpeechRecognition`), which is solid in **Chrome and Edge**. Firefox does not support speech recognition; Safari's support is partial and less reliable. The typed input and the board work everywhere.
 - **Chrome sends audio to Google.** In Chrome the Web Speech API uses a server-side recogniser, so it needs an internet connection and audio leaves the device. This app itself has no backend.
 - **English only.** The vocabulary and homophone tables are English.
-- **The board itself isn't keyboard-navigable.** Keyboard and screen-reader users play through the move box (and hear the position via questions or the board description) rather than by moving a cursor square by square.
 - **Talking over the app.** While it's speaking, the microphone is paused, so anything said at that moment is lost. Turn off read-out moves for faster back-and-forth.
-- **Board promotions** (drag / click) always promote to a queen; speak or type the move to under-promote (*"e8 knight"*).
+- **Dragging a pawn to promote** snaps it back while the promotion picker is open; the move is shown once a piece is chosen.
 - **Stockfish build.** The app uses the ~1.8 MB "lite" single-threaded build, so it runs without cross-origin isolation headers. It's much weaker than full Stockfish but far stronger than most humans at its top setting.
 
 ## Future work

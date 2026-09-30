@@ -9,6 +9,7 @@
  * that reads well on screen and aloud.
  */
 import { PIECE_NAMES, describeMove } from './describeMove.js';
+import { materialPoints } from '../game/material.js';
 import { parseTranscript } from './parser.js';
 
 /**
@@ -79,7 +80,6 @@ function sideOf(words) {
 // ---------------------------------------------------------------------------
 
 const PLURALS = { p: 'pawns', n: 'knights', b: 'bishops', r: 'rooks', q: 'queens', k: 'kings' };
-const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const ORDER = ['k', 'q', 'r', 'b', 'n', 'p'];
 
 /** "a", "a and b", "a, b and c" */
@@ -206,8 +206,7 @@ function answerTurn(game, playerColor) {
 }
 
 function answerMaterial(game, playerColor) {
-  const points = { w: 0, b: 0 };
-  for (const row of game.board()) for (const cell of row) if (cell) points[cell.color] += VALUES[cell.type];
+  const points = materialPoints(game);
   const mine = points[playerColor];
   const theirs = points[other(playerColor)];
   const diff = mine - theirs;
