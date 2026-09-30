@@ -1,0 +1,177 @@
+{
+  "hours_of_speech": 0.5291666666666667,
+  "hours_of_chess_talk": 0.2516073958333333,
+  "curve": [
+    {
+      "threshold": 0.05,
+      "false_reject:held-out voices": 0.0,
+      "false_reject:unseen voices": 0.01340033500837521,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 192.75590551181102,
+      "false_accepts_per_hour:chess_talk": 59.61668952663107,
+      "near_miss_accept_rate": 0.19444444444444445
+    },
+    {
+      "threshold": 0.1,
+      "false_reject:held-out voices": 0.0,
+      "false_reject:unseen voices": 0.02680067001675042,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 119.05511811023622,
+      "false_accepts_per_hour:chess_talk": 35.77001371597864,
+      "near_miss_accept_rate": 0.16666666666666666
+    },
+    {
+      "threshold": 0.15,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.02847571189279732,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 85.03937007874016,
+      "false_accepts_per_hour:chess_talk": 31.795567747536573,
+      "near_miss_accept_rate": 0.1111111111111111
+    },
+    {
+      "threshold": 0.2,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.035175879396984924,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 60.47244094488189,
+      "false_accepts_per_hour:chess_talk": 19.87222984221036,
+      "near_miss_accept_rate": 0.09722222222222222
+    },
+    {
+      "threshold": 0.25,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.04355108877721943,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 49.13385826771653,
+      "false_accepts_per_hour:chess_talk": 19.87222984221036,
+      "near_miss_accept_rate": 0.08333333333333333
+    },
+    {
+      "threshold": 0.3,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.05025125628140704,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 41.574803149606296,
+      "false_accepts_per_hour:chess_talk": 15.897783873768287,
+      "near_miss_accept_rate": 0.08333333333333333
+    },
+    {
+      "threshold": 0.35,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.05862646566164154,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 34.01574803149606,
+      "false_accepts_per_hour:chess_talk": 11.923337905326214,
+      "near_miss_accept_rate": 0.08333333333333333
+    },
+    {
+      "threshold": 0.4,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.06532663316582915,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 28.346456692913385,
+      "false_accepts_per_hour:chess_talk": 11.923337905326214,
+      "near_miss_accept_rate": 0.06944444444444445
+    },
+    {
+      "threshold": 0.45,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.07370184254606366,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 22.677165354330707,
+      "false_accepts_per_hour:chess_talk": 11.923337905326214,
+      "near_miss_accept_rate": 0.06944444444444445
+    },
+    {
+      "threshold": 0.5,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.08040201005025126,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 18.89763779527559,
+      "false_accepts_per_hour:chess_talk": 7.948891936884143,
+      "near_miss_accept_rate": 0.06944444444444445
+    },
+    {
+      "threshold": 0.55,
+      "false_reject:held-out voices": 0.0055248618784530384,
+      "false_reject:unseen voices": 0.08542713567839195,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 7.559055118110236,
+      "false_accepts_per_hour:chess_talk": 7.948891936884143,
+      "near_miss_accept_rate": 0.06944444444444445
+    },
+    {
+      "threshold": 0.6,
+      "false_reject:held-out voices": 0.011049723756906077,
+      "false_reject:unseen voices": 0.09212730318257957,
+      "false_reject:your recordings": 0.0,
+      "false_accepts_per_hour:speech": 7.559055118110236,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.041666666666666664
+    },
+    {
+      "threshold": 0.65,
+      "false_reject:held-out voices": 0.011049723756906077,
+      "false_reject:unseen voices": 0.10552763819095477,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 7.559055118110236,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.041666666666666664
+    },
+    {
+      "threshold": 0.7,
+      "false_reject:held-out voices": 0.011049723756906077,
+      "false_reject:unseen voices": 0.12227805695142378,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 3.779527559055118,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.041666666666666664
+    },
+    {
+      "threshold": 0.75,
+      "false_reject:held-out voices": 0.011049723756906077,
+      "false_reject:unseen voices": 0.13400335008375208,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 3.779527559055118,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.041666666666666664
+    },
+    {
+      "threshold": 0.8,
+      "false_reject:held-out voices": 0.011049723756906077,
+      "false_reject:unseen voices": 0.1541038525963149,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 1.889763779527559,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.041666666666666664
+    },
+    {
+      "threshold": 0.85,
+      "false_reject:held-out voices": 0.03314917127071823,
+      "false_reject:unseen voices": 0.17755443886097153,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 1.889763779527559,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.027777777777777776
+    },
+    {
+      "threshold": 0.9,
+      "false_reject:held-out voices": 0.049723756906077346,
+      "false_reject:unseen voices": 0.21440536013400335,
+      "false_reject:your recordings": 0.125,
+      "false_accepts_per_hour:speech": 0.0,
+      "false_accepts_per_hour:chess_talk": 3.9744459684420717,
+      "near_miss_accept_rate": 0.027777777777777776
+    },
+    {
+      "threshold": 0.95,
+      "false_reject:held-out voices": 0.09392265193370165,
+      "false_reject:unseen voices": 0.2981574539363484,
+      "false_reject:your recordings": 0.375,
+      "false_accepts_per_hour:speech": 0.0,
+      "false_accepts_per_hour:chess_talk": 0.0,
+      "near_miss_accept_rate": 0.027777777777777776
+    }
+  ]
+}
