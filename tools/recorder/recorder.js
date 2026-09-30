@@ -17,6 +17,12 @@ import { getSpeechRecognition } from '../../src/voice/speechRecognition.js';
 import { concat, encodeWav, trimSilence } from './wav.js';
 
 const SAMPLE_RATE = 16000;
+/**
+ * The fixed test script: the same 150 prompts for every speaker, so results
+ * are comparable. Every 4th move prompt is "say it your own way".
+ */
+const TEST_SEED = 20260930;
+const TEST_SIZE = 150;
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -47,14 +53,28 @@ $('pick-folder').addEventListener('click', async () => {
   state.folder = await window.showDirectoryPicker({ id: 'voice-chess-recordings', mode: 'readwrite' });
   state.manifest = await readManifest();
   $('folder-status').textContent = `Saving to “${state.folder.name}” — ${state.manifest.length} clips already there.`;
-  state.prompts = generateCommands({ count: 500, seed: state.seed });
-  state.index = 0;
+  loadPrompts();
   await ensureMicrophone();
   $('record').disabled = false;
   $('skip').disabled = false;
   showPrompt();
   updateStats();
 });
+
+const isTestSet = () => $('mode').value === 'test';
+
+function loadPrompts() {
+  if (isTestSet()) {
+    const speaker = $('speaker').value.trim();
+    const done = new Set(state.manifest.filter((e) => e.set === 'test' && e.speaker === speaker).map((e) => e.promptId));
+    state.prompts = generateCommands({ count: TEST_SIZE, seed: TEST_SEED })
+      .map((command, i) => ({ ...command, free: i % 4 === 3 }))
+      .filter((command) => !done.has(command.id));
+  } else {
+    state.prompts = generateCommands({ count: 500, seed: state.seed });
+  }
+  state.index = 0;
+}
 
 async function readManifest() {
   try {
@@ -164,11 +184,21 @@ const KIND_LABELS = {
 };
 
 const current = () => state.prompts[state.index];
-const isFree = () => $('mode').value === 'free' && ['move', 'wake+move'].includes(current().kind);
+const isFree = () =>
+  ['move', 'wake+move'].includes(current()?.kind) && (isTestSet() ? current().free : $('mode').value === 'free');
 
 function showPrompt() {
   const command = current();
-  $('prompt-kind').textContent = KIND_LABELS[command.kind];
+  if (!command) {
+    $('prompt-kind').textContent = 'Test script';
+    $('prompt').textContent = 'All done — thank you!';
+    $('prompt-hint').textContent = 'Every prompt in the test script is recorded for this speaker.';
+    $('record').disabled = true;
+    return;
+  }
+  $('record').disabled = false;
+  const progress = isTestSet() ? ` · ${TEST_SIZE - state.prompts.length + state.index + 1} of ${TEST_SIZE}` : '';
+  $('prompt-kind').textContent = KIND_LABELS[command.kind] + progress;
   if (isFree()) {
     const move = new Chess(command.fen).move(command.expect);
     const wake = command.kind === 'wake+move' ? 'Say the wake phrase, then: ' : '';
@@ -226,6 +256,7 @@ async function save() {
     expect: command.expect,
     fen: command.fen,
     mode: isFree() ? 'free' : 'read',
+    set: isTestSet() ? 'test' : 'extra',
     prompt: $('prompt').textContent,
     speaker: $('speaker').value.trim(),
     condition: $('condition').value.trim(),
@@ -243,7 +274,7 @@ async function save() {
 
 function next() {
   state.index += 1;
-  if (state.index >= state.prompts.length) {
+  if (state.index >= state.prompts.length && !isTestSet()) {
     state.seed += 1;
     state.prompts = generateCommands({ count: 500, seed: state.seed });
     state.index = 0;
@@ -270,8 +301,14 @@ $('redo').addEventListener('click', () => {
   $('review').hidden = true;
 });
 $('skip').addEventListener('click', next);
-$('mode').addEventListener('change', () => state.folder && showPrompt());
-$('speaker').addEventListener('change', updateStats);
+const reload = () => {
+  if (!state.folder) return;
+  loadPrompts();
+  showPrompt();
+  updateStats();
+};
+$('mode').addEventListener('change', reload);
+$('speaker').addEventListener('change', reload);
 
 window.addEventListener('keydown', (event) => {
   if (!state.folder || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;

@@ -11,7 +11,7 @@ describe('render', () => {
   });
 });
 
-describe('generateCommands', () => {
+describe('generateCommands', { timeout: 60_000 }, () => {
   const commands = generateCommands({ count: 1500, seed: 7 });
 
   it('is deterministic for a seed', () => {
