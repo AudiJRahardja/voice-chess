@@ -210,5 +210,102 @@
       "wer": 0.08244541484716157,
       "cer": 0.06360886272586051
     }
+  },
+  "finetuned-whisper-base": {
+    "synthetic": {
+      "n": 1000,
+      "wer": 0.002860775588048315,
+      "cer": 0.0011961722488038277,
+      "commandAccuracy": 0.994,
+      "wrongMove": 0.004,
+      "asked": 0.001,
+      "byKind": {
+        "move": 0.9899665551839465,
+        "query": 1,
+        "wake+move": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-alan": {
+      "n": 500,
+      "wer": 0.020689655172413793,
+      "cer": 0.007998439328911432,
+      "commandAccuracy": 0.998,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9966777408637874,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-amy": {
+      "n": 500,
+      "wer": 0.020689655172413793,
+      "cer": 0.008388607101053453,
+      "commandAccuracy": 0.994,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9900332225913622,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-ryan": {
+      "n": 500,
+      "wer": 0.008150470219435737,
+      "cer": 0.005462348809988295,
+      "commandAccuracy": 0.988,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 1,
+        "wake+move": 1,
+        "query": 0.953125,
+        "reply": 0.9482758620689655,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "recorded": {
+      "n": 150,
+      "wer": 0.057803468208092484,
+      "cer": 0.02443609022556391,
+      "commandAccuracy": 0.96,
+      "wrongMove": 0.02,
+      "asked": 0.013333333333333334,
+      "byKind": {
+        "move": 0.9381443298969072,
+        "query": 1,
+        "correction": 1,
+        "reply": 1,
+        "wake+move": 1,
+        "wake": 1
+      }
+    },
+    "an4": {
+      "n": 91,
+      "wer": 0.006134969325153374,
+      "cer": 0.0025188916876574307
+    },
+    "speech_commands": {
+      "n": 189,
+      "wer": 0.037037037037037035,
+      "cer": 0.03333333333333333
+    },
+    "librispeech": {
+      "n": 300,
+      "wer": 0.0754585152838428,
+      "cer": 0.052980132450331126
+    }
   }
 }
