@@ -20,6 +20,18 @@ NOISE_DIRS = [DATA_DIR / "public" / "noise" / "noise", DATA_DIR / "public" / "sp
 RIR_DIR = DATA_DIR / "public" / "noise" / "rir"
 
 
+class Augmenter:
+    """Picklable (DataLoader workers on Windows are spawned, so closures can't be sent to them)."""
+
+    def __init__(self, compose):
+        self.compose = compose
+
+    def __call__(self, samples: np.ndarray) -> np.ndarray:
+        out = self.compose(samples=samples.astype(np.float32), sample_rate=SAMPLE_RATE)
+        peak = float(np.abs(out).max()) if out.size else 0.0
+        return out / peak * 0.95 if peak > 1.0 else out
+
+
 def build_augmenter(strength: float = 1.0):
     """Returns a callable samples -> samples, or None if the noise data isn't downloaded."""
     from audiomentations import (
@@ -44,11 +56,4 @@ def build_augmenter(strength: float = 1.0):
                        max_bandwidth_fraction=1.9, p=0.3 * strength),
         Gain(min_gain_db=-12.0, max_gain_db=6.0, p=0.5),
     ]
-    compose = Compose(transforms)
-
-    def augment(samples: np.ndarray) -> np.ndarray:
-        out = compose(samples=samples.astype(np.float32), sample_rate=SAMPLE_RATE)
-        peak = float(np.abs(out).max()) if out.size else 0.0
-        return out / peak * 0.95 if peak > 1.0 else out
-
-    return augment
+    return Augmenter(Compose(transforms))
