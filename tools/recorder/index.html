@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Voice Chess Recorder</title>
+    <link rel="stylesheet" href="./recorder.css" />
+  </head>
+  <body>
+    <main class="recorder">
+      <header>
+        <h1>Voice Chess — speech recorder</h1>
+        <p class="muted">
+          Records clips for training and testing the on-device model. Each clip is saved to the folder you pick, with
+          what Chrome's own recogniser heard (the v1 baseline). Use Chrome or Edge.
+        </p>
+      </header>
+
+      <section class="panel setup">
+        <div class="row">
+          <button id="pick-folder" type="button">Choose data folder…</button>
+          <span id="folder-status" class="muted">Pick <code>ml/data/recordings</code> in this project.</span>
+        </div>
+        <div class="row">
+          <label>Speaker <input id="speaker" type="text" value="speaker1" size="12" /></label>
+          <label
+            >Mode
+            <select id="mode">
+              <option value="read">Read the prompt exactly</option>
+              <option value="free">Say it your own way</option>
+            </select>
+          </label>
+          <label>Room / mic <input id="condition" type="text" value="quiet-laptop" size="16" /></label>
+        </div>
+      </section>
+
+      <section class="panel prompt-panel" aria-live="polite">
+        <p id="prompt-kind" class="muted"></p>
+        <p id="prompt" class="prompt">Choose a folder to start.</p>
+        <p id="prompt-hint" class="muted"></p>
+      </section>
+
+      <section class="panel controls">
+        <div class="row">
+          <button id="record" type="button" disabled>● Record <kbd>Space</kbd></button>
+          <div class="meter" aria-hidden="true"><div id="level"></div></div>
+          <span id="timer" class="muted">0.0 s</span>
+        </div>
+        <div id="review" hidden>
+          <audio id="playback" controls></audio>
+          <p>Chrome heard: <strong id="heard">…</strong></p>
+          <label class="label-field"
+            >Transcript (what you actually said)
+            <input id="label" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <p id="label-check"></p>
+          <div class="row">
+            <button id="save" type="button">Save &amp; next <kbd>Enter</kbd></button>
+            <button id="redo" type="button" class="secondary">Redo <kbd>R</kbd></button>
+          </div>
+        </div>
+        <div class="row">
+          <button id="skip" type="button" class="secondary" disabled>Skip prompt <kbd>S</kbd></button>
+          <span id="stats" class="muted"></span>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./recorder.js"></script>
+  </body>
+</html>

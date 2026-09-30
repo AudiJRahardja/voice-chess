@@ -5,3 +5,8 @@ public/stockfish
 *.local
 .DS_Store
 .vercel
+# Speech data and model checkpoints (large; published separately)
+ml/data
+ml/runs
+ml/.venv
+__pycache__

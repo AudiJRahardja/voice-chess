@@ -11,7 +11,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "accuracy": "node scripts/accuracy.js"
+    "accuracy": "node scripts/accuracy.js",
+    "gen:text": "node ml/text/generate.mjs",
+    "record": "vite --open /tools/recorder/"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
