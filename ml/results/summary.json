@@ -228,6 +228,24 @@
         "correction": 1
       }
     },
+    "tree": {
+      "n": 332,
+      "wer": 0.051517939282428704,
+      "cer": 0.030146163215590743,
+      "commandAccuracy": 0.9397590361445783,
+      "wrongMove": 0.009036144578313253,
+      "asked": 0.030120481927710843,
+      "byKind": {
+        "wake+move": 0.96,
+        "correction": 0.8666666666666667,
+        "move": 0.9407665505226481,
+        "query": 1
+      },
+      "byAccent": {
+        "three": 0.9880952380952381,
+        "tree": 0.9233870967741935
+      }
+    },
     "unseen-alan": {
       "n": 500,
       "wer": 0.020689655172413793,
@@ -403,6 +421,121 @@
       "n": 300,
       "wer": 0.0696943231441048,
       "cer": 0.05518763796909492
+    }
+  },
+  "finetuned-whisper-base-tree": {
+    "synthetic": {
+      "n": 1000,
+      "wer": 0.003814367450731087,
+      "cer": 0.0016945773524720893,
+      "commandAccuracy": 0.993,
+      "wrongMove": 0.005,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9899665551839465,
+        "query": 1,
+        "wake+move": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 0.9705882352941176
+      }
+    },
+    "tree": {
+      "n": 332,
+      "wer": 0.006439742410303588,
+      "cer": 0.0036540803897685747,
+      "commandAccuracy": 0.9939759036144579,
+      "wrongMove": 0.0030120481927710845,
+      "asked": 0,
+      "byKind": {
+        "wake+move": 1,
+        "correction": 1,
+        "move": 0.9930313588850174,
+        "query": 1
+      },
+      "byAccent": {
+        "three": 1,
+        "tree": 0.9919354838709677
+      }
+    },
+    "unseen-alan": {
+      "n": 500,
+      "wer": 0.0225705329153605,
+      "cer": 0.008778774873195474,
+      "commandAccuracy": 0.998,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9966777408637874,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-amy": {
+      "n": 500,
+      "wer": 0.023197492163009405,
+      "cer": 0.009364026531408505,
+      "commandAccuracy": 0.994,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9900332225913622,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-ryan": {
+      "n": 500,
+      "wer": 0.007523510971786834,
+      "cer": 0.0046820132657042525,
+      "commandAccuracy": 0.988,
+      "wrongMove": 0.002,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9933554817275747,
+        "wake+move": 1,
+        "query": 0.953125,
+        "reply": 0.9827586206896551,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "recorded": {
+      "n": 150,
+      "wer": 0.04238921001926782,
+      "cer": 0.02756892230576441,
+      "commandAccuracy": 0.9733333333333334,
+      "wrongMove": 0.013333333333333334,
+      "asked": 0.006666666666666667,
+      "byKind": {
+        "move": 0.9690721649484536,
+        "query": 0.9333333333333333,
+        "correction": 1,
+        "reply": 1,
+        "wake+move": 1,
+        "wake": 1
+      }
+    },
+    "an4": {
+      "n": 91,
+      "wer": 0.006134969325153374,
+      "cer": 0.0025188916876574307
+    },
+    "speech_commands": {
+      "n": 189,
+      "wer": 0.026455026455026454,
+      "cer": 0.02753623188405797
+    },
+    "librispeech": {
+      "n": 300,
+      "wer": 0.07493449781659389,
+      "cer": 0.05322541084130488
     }
   }
 }
