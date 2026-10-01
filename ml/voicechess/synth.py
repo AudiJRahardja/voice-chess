@@ -98,6 +98,8 @@ def main() -> None:
             id=clip_id, audio=f"clips/{clip_id}.wav", text=command["text"], source="synthetic", split=split,
             speaker=f"{args.voice}:{speaker}", kind=command["kind"], fen=command["fen"], expect=command["expect"],
         )
+        if "accent" in command:
+            row["accent"] = command["accent"]
         task = dict(
             tts=command["tts"], path=str(path), speaker_id=speaker if len(speakers) > 1 else None, row=row,
             length_scale=rng.uniform(0.8, 1.25), noise_scale=rng.uniform(0.5, 0.8), noise_w_scale=rng.uniform(0.6, 1.0),

@@ -27,6 +27,7 @@ RESULTS = ML_DIR / "results"
 # name -> (manifest, clips per set). Kept modest so a full evaluation takes minutes.
 EVAL_SETS = {
     "synthetic": (DATA_DIR / "synthetic" / "manifest.jsonl", 1000),
+    "tree": (DATA_DIR / "synthetic-tree" / "manifest.jsonl", 600),
     "unseen-alan": (DATA_DIR / "synthetic-unseen" / "en_GB-alan-medium" / "manifest.jsonl", 500),
     "unseen-amy": (DATA_DIR / "synthetic-unseen" / "en_US-amy-medium" / "manifest.jsonl", 500),
     "unseen-ryan": (DATA_DIR / "synthetic-unseen" / "en_US-ryan-medium" / "manifest.jsonl", 500),
@@ -57,7 +58,7 @@ def row_for(set_name: str, clip: Clip, hyps: list[str]) -> dict:
     return dict(
         id=clip.id, set=set_name, source=clip.source, speaker=clip.speaker, text=clip.text,
         kind=clip.extra.get("kind"), fen=clip.extra.get("fen"), expect=clip.extra.get("expect"),
-        mode=clip.extra.get("mode"), hyps=hyps,
+        mode=clip.extra.get("mode"), accent=clip.extra.get("accent"), hyps=hyps,
     )
 
 

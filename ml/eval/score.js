@@ -110,7 +110,7 @@ export function score(rows) {
     const metrics = { n: list.length, wer: errorRate(pairs), cer: errorRate(pairs, chars) };
     const commands = list.filter((r) => r.kind);
     if (commands.length) {
-      const outcomes = commands.map((r) => ({ kind: r.kind, outcome: outcomeFor(r) }));
+      const outcomes = commands.map((r) => ({ kind: r.kind, accent: r.accent, outcome: outcomeFor(r) }));
       const rate = (list, what) => list.filter((o) => o.outcome === what).length / list.length;
       Object.assign(metrics, {
         commandAccuracy: rate(outcomes, 'correct'),
@@ -119,6 +119,11 @@ export function score(rows) {
         byKind: Object.fromEntries(
           Object.entries(Object.groupBy(outcomes, (o) => o.kind)).map(([kind, os]) => [kind, rate(os, 'correct')]),
         ),
+        ...(outcomes.some((o) => o.accent) && {
+          byAccent: Object.fromEntries(
+            Object.entries(Object.groupBy(outcomes, (o) => o.accent ?? 'none')).map(([a, os]) => [a, rate(os, 'correct')]),
+          ),
+        }),
       });
     }
     result[set] = metrics;

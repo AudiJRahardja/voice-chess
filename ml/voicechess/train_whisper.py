@@ -3,6 +3,7 @@ Fine-tunes Whisper on chess commands.
 
 Training mix (each source is optional, so each can be ablated):
     synthetic         chess commands, 904 Piper voices           (the core)
+    synthetic_tree    rank-3 commands with "three" said as "tree" (accent fix, see ml/text/accent.mjs)
     an4               real spelled letters and digits
     speech_commands   real "yes", "no", "one"…"eight" and other words
     librispeech       ordinary English, ~15% of steps, so Whisper doesn't forget it
@@ -35,6 +36,7 @@ RUNS = ML_DIR / "runs"
 
 SOURCES = {
     "synthetic": DATA_DIR / "synthetic" / "manifest.jsonl",
+    "synthetic_tree": DATA_DIR / "synthetic-tree" / "manifest.jsonl",
     "an4": DATA_DIR / "public" / "an4" / "manifest.jsonl",
     "speech_commands": DATA_DIR / "public" / "speech_commands" / "manifest.jsonl",
     "librispeech": DATA_DIR / "public" / "librispeech" / "manifest.jsonl",
@@ -128,7 +130,7 @@ def main() -> None:
     parser.add_argument("--accum", type=int, default=1)
     parser.add_argument("--lr", type=float, default=1e-5)
     parser.add_argument("--warmup", type=int, default=400)
-    parser.add_argument("--sources", nargs="+", default=["synthetic", "an4", "speech_commands", "librispeech", "recorded"])
+    parser.add_argument("--sources", nargs="+", default=["synthetic", "synthetic_tree", "an4", "speech_commands", "librispeech", "recorded"])
     parser.add_argument("--no-augment", action="store_true")
     parser.add_argument("--freeze-encoder", action="store_true")
     parser.add_argument("--workers", type=int, default=4)
@@ -155,9 +157,9 @@ def main() -> None:
     print("Training data:")
     train = load_split(args.sources, "train")
     print("Validation data:")
-    val = load_split([s for s in args.sources if s in ("synthetic", "an4")], "val")
+    val = load_split([s for s in args.sources if s in ("synthetic", "synthetic_tree", "an4")], "val")
 
-    weights = {"synthetic": 0.62, "an4": 0.08, "speech_commands": 0.08, "librispeech": 0.15, "recorded": 0.07}
+    weights = {"synthetic": 0.50, "synthetic_tree": 0.12, "an4": 0.08, "speech_commands": 0.08, "librispeech": 0.15, "recorded": 0.07}
     augment = None if args.no_augment else build_augmenter()
     if augment is None and not args.no_augment:
         print("  (noise data not downloaded — training without augmentation)")
