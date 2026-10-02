@@ -105,13 +105,18 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove, propo
     if (next) {
       setCursor(next);
       setMessage(describeSquare(game, next, playerColor, { selected, targets }));
-    } else if (event.key === 'Enter' || event.key === ' ') {
+    } else if ((event.key === 'Enter' || event.key === ' ') && showCursor) {
+      // Only while the keyboard cursor is in use: after a mouse click, Space is still "speak".
       activate(cursor);
-    } else if (event.key === 'Escape' && selected) {
-      setSelected(null);
-      setMessage('Let go of the piece.');
+    } else if (event.key === 'Escape') {
+      // Let go of the piece, and let the page-wide Escape (cancel question, stop listening) run too.
+      if (selected) {
+        setSelected(null);
+        setMessage('Let go of the piece.');
+      }
+      return;
     } else {
-      return; // everything else is a page-wide shortcut (M, Y, N, B…)
+      return; // everything else is a page-wide shortcut (M, Space, Y, N, B…)
     }
     event.preventDefault();
     event.stopPropagation();
@@ -194,9 +199,12 @@ export function Board({ game, fen, playerColor, canMove, lastMove, onMove, propo
 }
 
 /**
- * The drag library makes every piece a Tab stop, which would put 32
- * unlabelled stops between the board and the move box. The board itself is
- * the one Tab stop (arrow keys move within it), so take the pieces out —
+ * The drag library makes every piece focusable (a Tab stop, and focusable by
+ * click), and its keyboard sensor then treats Space/Enter on a focused piece
+ * as "pick it up". Clicking a piece and pressing Space to speak started an
+ * invisible keyboard drag that left a ghost copy of the piece on its old
+ * square after the move. The board itself is the one focus target (arrow
+ * keys move within it), so strip focusability from everything inside —
  * including pieces re-rendered after each move.
  */
 function useUntabbable() {
@@ -204,7 +212,7 @@ function useUntabbable() {
   useEffect(() => {
     const root = ref.current;
     if (!root) return undefined;
-    const untab = () => root.querySelectorAll('[tabindex="0"]').forEach((el) => el !== root && el.setAttribute('tabindex', '-1'));
+    const untab = () => root.querySelectorAll('[tabindex]').forEach((el) => el !== root && el.removeAttribute('tabindex'));
     untab();
     const observer = new MutationObserver(untab);
     observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['tabindex'] });
