@@ -5,7 +5,8 @@ import { describeMove } from '../voice/describeMove.js';
 import { PromotionPicker } from './PromotionPicker.jsx';
 
 const HIGHLIGHT = {
-  lastMove: { background: 'rgba(255, 214, 10, 0.35)' },
+  // Nearly opaque, so it reads as the same gold on cream and navy squares (see-through yellow turns olive on navy).
+  lastMove: { background: 'rgba(240, 196, 70, 0.78)' },
   selected: { background: 'rgba(56, 189, 248, 0.5)' },
   target: { background: 'radial-gradient(circle, rgba(15, 23, 42, 0.35) 22%, transparent 24%)' },
   capture: { background: 'radial-gradient(circle, transparent 58%, rgba(15, 23, 42, 0.35) 60%)' },
