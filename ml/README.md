@@ -49,3 +49,35 @@ done
 ```
 
 Everything under `ml/data/` is git-ignored.
+
+## Training and evaluation
+
+```bash
+# from ml/ — one GPU job at a time (two overflow a 6 GB card and run ~10x slower)
+.venv/Scripts/python -m voicechess.transcribe --model openai/whisper-base --name zeroshot-whisper-base --batch 8
+.venv/Scripts/python -m voicechess.train_whisper --name base-tree --batch 8 --accum 2 --steps 4000
+.venv/Scripts/python -m voicechess.transcribe --model runs/base-tree/final --name finetuned-whisper-base-tree --batch 8
+.venv/Scripts/python -m voicechess.wakeword train --steps 3000 --batch 64
+.venv/Scripts/python -m voicechess.wakeword eval
+.venv/Scripts/python -m voicechess.wakeword export
+# from the repo root: score every system with the app's own respond()
+node ml/eval/score.mjs --all
+```
+
+`ml/overnight.sh` and `ml/round2.sh` chain these unattended. Results land in `ml/results/` (committed): `summary.json` (every system × every test set), `hyps/*.jsonl` (each system's transcripts), `wakeword-eval.json` (false rejects vs false accepts per hour at each threshold).
+
+**Round 2** (`ml/text/accent.mjs`, source `synthetic_tree`): the round-1 model's real-speech errors were all rank-3 squares said as *"tree"*; 8k targeted clips fixed them (held-out "tree" voices 92.3% → 99.2%).
+
+## Exporting for the browser
+
+The ONNX exporter needs an older transformers than training, so it has its own environment:
+
+```bash
+python -m venv .venv-export
+.venv-export/Scripts/python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+.venv-export/Scripts/python -m pip install "optimum-onnx[onnxruntime]" onnx
+.venv-export/Scripts/python -m voicechess.export_web --model runs/base-tree/final   # -> public/models/
+# from the repo root: evaluate the exact files the browser loads (8-bit, greedy, via transformers.js)
+node ml/eval/web-transcribe.mjs --name web-q8-greedy --sets recorded,tree,synthetic,unseen-alan,unseen-amy,unseen-ryan
+node ml/eval/score.mjs web-q8-greedy
+```

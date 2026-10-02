@@ -537,5 +537,105 @@
       "wer": 0.07493449781659389,
       "cer": 0.05322541084130488
     }
+  },
+  "web-q8-greedy": {
+    "recorded": {
+      "n": 150,
+      "wer": 0.05394990366088632,
+      "cer": 0.040100250626566414,
+      "commandAccuracy": 0.96,
+      "wrongMove": 0.013333333333333334,
+      "asked": 0.006666666666666667,
+      "byKind": {
+        "move": 0.9484536082474226,
+        "query": 0.9333333333333333,
+        "correction": 1,
+        "reply": 1,
+        "wake+move": 1,
+        "wake": 1
+      }
+    },
+    "tree": {
+      "n": 300,
+      "wer": 0.006048387096774193,
+      "cer": 0.003334444814938313,
+      "commandAccuracy": 0.9966666666666667,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "wake+move": 1,
+        "correction": 1,
+        "move": 0.99609375,
+        "query": 1
+      },
+      "byAccent": {
+        "three": 1,
+        "tree": 0.9955357142857143
+      }
+    },
+    "synthetic": {
+      "n": 300,
+      "wer": 0.006376195536663124,
+      "cer": 0.003712453594330071,
+      "commandAccuracy": 0.9933333333333333,
+      "wrongMove": 0.0033333333333333335,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9946808510638298,
+        "query": 1,
+        "wake+move": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 0.9
+      }
+    },
+    "unseen-alan": {
+      "n": 300,
+      "wer": 0.02092050209205021,
+      "cer": 0.007440957618893562,
+      "commandAccuracy": 0.9966666666666667,
+      "wrongMove": 0,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9945945945945946,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-amy": {
+      "n": 300,
+      "wer": 0.01882845188284519,
+      "cer": 0.007440957618893562,
+      "commandAccuracy": 0.99,
+      "wrongMove": 0,
+      "asked": 0.0033333333333333335,
+      "byKind": {
+        "move": 0.9837837837837838,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 1,
+        "wake": 1,
+        "correction": 1
+      }
+    },
+    "unseen-ryan": {
+      "n": 300,
+      "wer": 0.009414225941422594,
+      "cer": 0.0061468780329990294,
+      "commandAccuracy": 0.9933333333333333,
+      "wrongMove": 0.0033333333333333335,
+      "asked": 0,
+      "byKind": {
+        "move": 0.9945945945945946,
+        "wake+move": 1,
+        "query": 1,
+        "reply": 0.96875,
+        "wake": 1,
+        "correction": 1
+      }
+    }
   }
 }
