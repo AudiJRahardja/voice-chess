@@ -174,7 +174,7 @@ export function describeSpeechError(code) {
     case 'language-not-supported':
       return 'Speech recognition doesn’t support English in this browser.';
     case 'model-failed':
-      return 'The on-device speech model couldn’t be loaded. Check your connection, or switch Game → Speech recognition to the browser’s.';
+      return 'The on-device speech model couldn’t be loaded. Check your connection, or switch Settings → Speech recognition to the browser’s.';
     default:
       return 'Speech recognition stopped unexpectedly. Please try again.';
   }

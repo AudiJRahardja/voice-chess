@@ -50,7 +50,7 @@ npm run build      # static site in dist/
 
 While the app is speaking, the microphone is paused, so it never hears — and acts on — its own voice.
 
-**Sounds**: every move makes a synthesised wooden knock (captures, castling, checks, promotions and the end of the game each sound different; the opponent's moves are a touch lower). Stockfish's moves, check and the result are read aloud (*"Stockfish played knight g8 to f6. Check."*). Move sounds, spoken questions and read-out moves can each be switched off under **Game → Sound**. Settings are remembered in this browser.
+**Sounds**: every move makes a synthesised wooden knock (captures, castling, checks, promotions and the end of the game each sound different; the opponent's moves are a touch lower). Stockfish's moves, check and the result are read aloud (*"Stockfish played knight g8 to f6. Check."*). Move sounds, spoken questions and read-out moves can each be switched off under **Settings → Sound**. Settings are remembered in this browser.
 
 ### Asking about the game
 

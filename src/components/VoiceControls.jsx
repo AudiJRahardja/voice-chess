@@ -66,7 +66,7 @@ function ModelStatus({ model }) {
   if (model.asr === 'error') {
     return (
       <p className="feedback feedback-error model-status" role="alert">
-        The speech model couldn’t be loaded ({model.error}). Switch Game → Speech recognition to the browser’s.
+        The speech model couldn’t be loaded ({model.error}). Switch Settings → Speech recognition to the browser’s.
       </p>
     );
   }
