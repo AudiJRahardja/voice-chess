@@ -1,0 +1,3 @@
+# Training/evaluation code runs on a GPU workstation, not on Vercel; the
+# deployed app loads the exported models from the Hugging Face Hub.
+ml/
