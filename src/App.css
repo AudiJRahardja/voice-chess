@@ -1,19 +1,19 @@
 :root {
-  /* Cream and navy. */
-  --bg: #f4eddc;
-  --bg-glow: #fbf6ea;
-  --panel: #fffaf0;
-  --panel-raised: #fffdf7;
-  --panel-border: #e2d6bb;
+  /* Grey and navy. */
+  --bg: #e7e9ed;
+  --bg-glow: #f3f4f7;
+  --panel: #f5f6f8;
+  --panel-raised: #fbfbfc;
+  --panel-border: #d3d8e0;
   --text: #14234a;
-  --muted: #5f6a86;
+  --muted: #5c6680;
   --accent: #1f3c88;
   --accent-hover: #2a4fae;
   --accent-text: #ffffff;
   --danger: #c0392b;
   --ok: #1e8f5a;
   --warn: #d4860b;
-  --square-light: #f1e6cc;
+  --square-light: #dfe3ea;
   --square-dark: #34508a;
   --shadow: 0 10px 28px rgba(20, 35, 74, 0.16);
   --shadow-hover: 0 6px 16px rgba(20, 35, 74, 0.22);
