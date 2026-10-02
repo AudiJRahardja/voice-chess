@@ -173,6 +173,8 @@ export function describeSpeechError(code) {
       return 'Speech recognition needs an internet connection in this browser. You can still type your move.';
     case 'language-not-supported':
       return 'Speech recognition doesn’t support English in this browser.';
+    case 'model-failed':
+      return 'The on-device speech model couldn’t be loaded. Check your connection, or switch Game → Speech recognition to the browser’s.';
     default:
       return 'Speech recognition stopped unexpectedly. Please try again.';
   }

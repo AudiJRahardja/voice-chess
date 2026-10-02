@@ -11,3 +11,6 @@ ml/runs
 ml/.venv
 __pycache__
 ml/recordings
+ml/.venv-export
+# Exported browser models (large; published separately)
+public/models

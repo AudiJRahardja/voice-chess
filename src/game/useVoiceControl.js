@@ -1,12 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSound } from '../audio/sounds.js';
 import { speak, stopSpeaking } from '../voice/speechOutput.js';
-import {
-  describeSpeechError,
-  getSpeechRecognition,
-  listenContinuously,
-  listenOnce,
-} from '../voice/speechRecognition.js';
+import { onModelStatus, preloadOnDevice } from '../voice/ondevice/onDeviceRecognizer.js';
+import { resolveEngine } from '../voice/recognizers.js';
+import { describeSpeechError } from '../voice/speechRecognition.js';
 
 /** After "make move", how long the app listens for the move without needing the wake phrase again. */
 const AWAKE_MS = 10000;
@@ -28,16 +25,24 @@ const FOLLOW_UPS = new Set(['answer', 'repeat', ...FAILURES]);
  *
  * Whenever the app speaks, the microphone pauses, so it never hears itself.
  *
+ * Two engines (see recognizers.js): the on-device Voice Chess model (v2) or
+ * the browser's Web Speech API (v1). With the on-device engine, the wake word
+ * is detected in the audio, and speech is only transcribed when it's
+ * addressed to the app.
+ *
  * @param {{
  *   commands: ReturnType<typeof import('./useMoveCommands.js').useMoveCommands>,
  *   handsFree: boolean,
  *   speakPrompts: boolean,
  *   announceMoves: boolean,
  *   onHandsFreeFailed: () => void,
+ *   engine?: 'on-device' | 'browser',
  * }} options
  */
-export function useVoiceControl({ commands, handsFree, speakPrompts, announceMoves, onHandsFreeFailed }) {
-  const [supported] = useState(() => getSpeechRecognition() !== null);
+export function useVoiceControl({ commands, handsFree, speakPrompts, announceMoves, onHandsFreeFailed, engine }) {
+  const recognizer = useMemo(() => resolveEngine(engine), [engine]);
+  const supported = recognizer.supported();
+  const [model, setModel] = useState(null);
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [error, setError] = useState(null);
@@ -73,7 +78,7 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, announceMov
     let failed = false;
     let aborted = false;
     try {
-      const session = listenOnce({
+      const session = recognizer.listenOnce({
         onInterim: setInterim,
         onResult: (alternatives) => {
           setInterim('');
@@ -107,7 +112,7 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, announceMov
       once.current = null;
       setError('Couldn’t start the microphone. Please try again, or type your move.');
     }
-  }, [supported]);
+  }, [supported, recognizer]);
 
   const listenRef = useRef(listen);
   listenRef.current = listen;
@@ -176,9 +181,14 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, announceMov
     if (!supported || !handsFree) return undefined;
     setError(null);
     once.current?.abort();
-    const session = listenContinuously({
+    const session = recognizer.listenContinuously({
       onInterim: setInterim,
       onResult: (alternatives) => onUtterance.current(alternatives),
+      // On-device: the wake-word model heard "make move" — respond at once, before any transcript.
+      onWake: () => {
+        playSound('listening');
+        setAwakeFor(true);
+      },
       onError: (code) => {
         setError(describeSpeechError(code));
         onHandsFreeFailed();
@@ -191,7 +201,27 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, announceMov
       setInterim('');
       setAwakeFor(false);
     };
-  }, [supported, handsFree, onHandsFreeFailed, setAwakeFor]);
+  }, [supported, recognizer, handsFree, onHandsFreeFailed, setAwakeFor]);
+
+  // On-device hands-free only transcribes speech meant for the app: after the wake word, or answers.
+  const expectingSpeech = awake || Boolean(commands.pending);
+  useEffect(() => {
+    continuous.current?.setActive?.(expectingSpeech);
+  }, [expectingSpeech, handsFree, recognizer]);
+
+  // On-device: fetch the model in the background, and report its progress.
+  useEffect(() => {
+    if (recognizer.id !== 'on-device' || !supported) {
+      setModel(null);
+      return undefined;
+    }
+    const unsubscribe = onModelStatus(setModel);
+    const timer = setTimeout(() => preloadOnDevice({ wake: handsFree }), 1000);
+    return () => {
+      clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [recognizer, supported, handsFree]);
 
   // Leaving the page (or hot reload): release the microphone and stop talking.
   useEffect(
@@ -214,6 +244,9 @@ export function useVoiceControl({ commands, handsFree, speakPrompts, announceMov
 
   return {
     supported,
+    engine: recognizer.id,
+    /** On-device model status ({ asr, wake, progress, error }), or null for the browser engine. */
+    model,
     listening,
     interim,
     error,

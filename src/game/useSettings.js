@@ -1,13 +1,15 @@
 import { useCallback, useState } from 'react';
+import { defaultEngine } from '../voice/recognizers.js';
 
 const KEY = 'voice-chess:settings';
-const DEFAULTS = { sounds: true, speakPrompts: true, announceMoves: true, handsFree: false };
+const DEFAULTS = { sounds: true, speakPrompts: true, announceMoves: true, handsFree: false, speechEngine: null };
 
 function load() {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const stored = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    return { ...stored, speechEngine: stored.speechEngine ?? defaultEngine() };
   } catch {
-    return DEFAULTS;
+    return { ...DEFAULTS, speechEngine: defaultEngine() };
   }
 }
 

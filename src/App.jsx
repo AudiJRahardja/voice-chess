@@ -36,6 +36,7 @@ export default function App() {
     speakPrompts: settings.speakPrompts,
     announceMoves: settings.announceMoves,
     onHandsFreeFailed: turnOffHandsFree,
+    engine: settings.speechEngine,
   });
   useKeyboardShortcuts({ voice, commands, inputId: MOVE_INPUT_ID });
 

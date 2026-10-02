@@ -1,3 +1,5 @@
+import { ASR_DOWNLOAD_MB } from '../voice/ondevice/models.js';
+
 /**
  * The microphone: a push-to-talk button, or — in hands-free mode — a status
  * line saying what the app is listening for. Shows what's being heard while
@@ -7,8 +9,7 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending }) 
   if (!voice.supported) {
     return (
       <p className="muted mic-unsupported">
-        Speech input isn’t available in this browser — use Chrome or Edge to speak your moves. You can still type them
-        below.
+        Speech input isn’t available in this browser. You can still type your moves below.
       </p>
     );
   }
@@ -44,11 +45,34 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending }) 
           {voice.interim ? `“${voice.interim}”` : ' '}
         </p>
       )}
+      {voice.model && <ModelStatus model={voice.model} />}
       {voice.error && (
         <p className="feedback feedback-error" role="alert">
           {voice.error}
         </p>
       )}
+    </div>
+  );
+}
+
+/** The on-device model's download, as it happens the first time (then it's cached). */
+function ModelStatus({ model }) {
+  if (model.asr === 'ready') {
+    return <p className="muted model-status">Voice Chess speech model ready — runs on this device.</p>;
+  }
+  if (model.asr === 'error') {
+    return (
+      <p className="feedback feedback-error model-status" role="alert">
+        The speech model couldn’t be loaded ({model.error}). Switch Game → Speech recognition to the browser’s.
+      </p>
+    );
+  }
+  if (model.asr !== 'loading') return null;
+  const percent = Math.round(model.progress * 100);
+  return (
+    <div className="model-status">
+      <p className="muted">Downloading the Voice Chess speech model (one time, about {ASR_DOWNLOAD_MB} MB)… {percent}%</p>
+      <progress max="100" value={percent} aria-label="Speech model download" />
     </div>
   );
 }
