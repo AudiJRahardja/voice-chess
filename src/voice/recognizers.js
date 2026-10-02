@@ -13,7 +13,7 @@ import * as webSpeech from './speechRecognition.js';
 export const ENGINES = {
   'on-device': {
     id: 'on-device',
-    label: 'On-device (Voice Chess model)',
+    label: 'On-device (Voice Chess)',
     supported: () => onDevice.isOnDeviceSupported(),
     listenOnce: onDevice.listenOnce,
     listenContinuously: onDevice.listenContinuously,
@@ -22,7 +22,7 @@ export const ENGINES = {
   },
   browser: {
     id: 'browser',
-    label: 'Browser (Web Speech API)',
+    label: 'Browser (Web Speech)',
     supported: () => webSpeech.getSpeechRecognition() !== null,
     listenOnce: webSpeech.listenOnce,
     listenContinuously: webSpeech.listenContinuously,

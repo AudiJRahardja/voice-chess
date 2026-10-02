@@ -75,7 +75,7 @@ Questions are recognised before moves, so *"what's on e4"* is never mistaken for
 
 Everything works without a mouse. There are two ways to move:
 
-- **On the board.** Tab to the board (it's the first stop on the page), then use the **arrow keys** to move an orange cursor — "up" is always towards Stockfish, whichever colour you play. **Home / End** jump to the ends of the rank, **Page Up / Page Down** to the ends of the file. **Enter** or **Space** picks up the piece under the cursor and puts it down; **Escape** lets go. Each step is announced (*"e4, empty, you can move here"*, *"Knight g1 selected. It can go to f3 or h3."*).
+- **On the board.** Tab to the board (right after the game options), then use the **arrow keys** to move an orange cursor — "up" is always towards Stockfish, whichever colour you play. **Home / End** jump to the ends of the rank, **Page Up / Page Down** to the ends of the file. **Enter** or **Space** picks up the piece under the cursor and puts it down; **Escape** lets go. Each step is announced (*"e4, empty, you can move here"*, *"Knight g1 selected. It can go to f3 or h3."*).
 - **In the move box.** It accepts moves, questions and yes/no answers.
 
 When a pawn reaches the last rank — by keyboard, click or drag — a picker asks which piece to promote to. The queen is focused first, so Enter takes it; **Q / R / B / N** choose directly and **Escape** cancels.

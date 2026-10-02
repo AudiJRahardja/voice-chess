@@ -39,6 +39,9 @@ export function VoiceControls({ voice, handsFree, onHandsFreeChange, pending }) 
           <span>{voice.listening ? 'Listening… (click to stop)' : 'Speak a move'}</span>
         </button>
       )}
+      <p className="mic-hint">
+        <kbd>Space</kbd> or <kbd>M</kbd> {handsFree ? 'to start listening' : 'to speak'} · <kbd>Esc</kbd> to cancel
+      </p>
 
       {(voice.listening || handsFree) && (
         <p className="mic-interim" aria-hidden="true">

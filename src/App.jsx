@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { playSound, setSoundsEnabled, soundForMove, unlockAudio } from './audio/sounds.js';
 import { Board } from './components/Board.jsx';
-import { GameControls } from './components/GameControls.jsx';
+import { GameControls, SettingsPanel } from './components/GameControls.jsx';
 import { MoveHistory } from './components/MoveHistory.jsx';
 import { MovePanel } from './components/MovePanel.jsx';
 import { PlayerBar } from './components/PlayerBar.jsx';
@@ -70,6 +70,19 @@ export default function App() {
       </header>
 
       <main className="layout">
+        <aside className="left-column" aria-label="Game and settings">
+          <GameControls
+            difficultyId={difficultyId}
+            onDifficultyChange={setDifficultyId}
+            playerColor={playerColor}
+            onPlayerColorChange={changeColor}
+            onNewGame={newGame}
+            onUndo={undo}
+            canUndo={history.some((move) => move.color === playerColor)}
+          />
+          <SettingsPanel settings={settings} onSettingsChange={updateSettings} />
+        </aside>
+
         <div className="board-column">
           <PlayerBar
             name="Stockfish"
@@ -117,7 +130,7 @@ export default function App() {
           </p>
         </div>
 
-        <aside className="side-column">
+        <aside className="side-column" aria-label="Your move">
           <MovePanel
             commands={commands}
             voice={voice}
@@ -125,17 +138,6 @@ export default function App() {
             onHandsFreeChange={(handsFree) => updateSettings({ handsFree })}
             gameOver={status.over}
             inputId={MOVE_INPUT_ID}
-          />
-          <GameControls
-            difficultyId={difficultyId}
-            onDifficultyChange={setDifficultyId}
-            playerColor={playerColor}
-            onPlayerColorChange={changeColor}
-            onNewGame={newGame}
-            onUndo={undo}
-            canUndo={history.some((move) => move.color === playerColor)}
-            settings={settings}
-            onSettingsChange={updateSettings}
           />
           <MoveHistory history={history} />
         </aside>
