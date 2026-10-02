@@ -1,5 +1,7 @@
 # Voice Chess
 
+**▶ Live demo: [speech-chess-audi.vercel.app](https://speech-chess-audi.vercel.app/)** · model: [Hugging Face](https://huggingface.co/AudiJRahardja/voice-chess-whisper-base)
+
 Play chess against Stockfish by speaking your moves — "knight f3", "e2 to e4", "bishop takes pawn", "castle kingside". Everything runs in the browser: no server, no API keys, no paid services.
 
 **v2 recognises speech with its own models, on your device:** a Whisper-base fine-tuned on chess commands, and a 21k-parameter wake-word detector trained from scratch ([`ml/`](ml/README.md)). On real speech the shipped in-browser model understands **96.0%** of commands, against **88.7%** for the browser's built-in (Google) recogniser it replaces — and no audio leaves the device. See [Speech models (v2)](#speech-models-v2).

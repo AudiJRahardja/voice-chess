@@ -21,6 +21,8 @@ metrics:
 
 A [Whisper-base](https://huggingface.co/openai/whisper-base) (74M) fine-tuned to transcribe what people say to a chess app — *"knight to f3"*, *"e2 to e4"*, *"castle kingside"*, *"where is my queen"*, *"no, bishop c4"* — plus a 21k-parameter **wake-word model** trained from scratch for *"make move"* / *"hey chess"*. Both run **in the browser** (8-bit ONNX, transformers.js / ONNX Runtime Web) in [Voice Chess](https://github.com/AudiJRahardja/voice-chess), an accessible app for playing Stockfish by voice.
 
+**▶ Try it: [speech-chess-audi.vercel.app](https://speech-chess-audi.vercel.app/)** — the model downloads once (~98 MB) and then runs on your device.
+
 ## Results
 
 Scored by what the app *does* with each transcript (the app's own conversation logic decides whether the intended move, question or answer was understood), plus word error rate.
