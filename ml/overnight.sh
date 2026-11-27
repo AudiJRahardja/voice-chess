@@ -21,9 +21,7 @@ save() {
   node ml/eval/score.mjs --all >> "$LOG" 2>&1
   mkdir -p ml/results && cp ml/runs/wakeword/eval.json ml/results/wakeword-eval.json 2>/dev/null
   git add ml/results ml/overnight.sh >> "$LOG" 2>&1
-  git commit -q -m "v2 results: $1
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >> "$LOG" 2>&1
+  git commit -q -m "v2 results: $1" >> "$LOG" 2>&1
   git push -q origin main >> "$LOG" 2>&1
   echo "=== $(date '+%H:%M:%S') saved: $1" | tee -a "$LOG"
 }

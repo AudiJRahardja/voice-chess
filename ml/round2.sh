@@ -26,8 +26,6 @@ step "transcribe round 1" py voicechess.transcribe --model runs/base-full/final 
 step "score" node ml/eval/score.mjs --all
 
 git add ml/results ml/round2.sh ml/text/accent.mjs >> "$LOG" 2>&1
-git commit -q -m "v2 round 2 results: accent-targeted data for rank 3 (\"tree\")
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" >> "$LOG" 2>&1
+git commit -q -m "v2 round 2 results: accent-targeted data for rank 3 (\"tree\")" >> "$LOG" 2>&1
 git push -q origin main >> "$LOG" 2>&1
 echo "=== $(date '+%H:%M:%S') all done" | tee -a "$LOG"
